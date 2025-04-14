@@ -7,7 +7,7 @@
 //CREAR CONEXION
 int crear_conexion(char *ip, char* puerto);
 //INICIAR SERVIDOR
-int iniciar_servidor(void);
+int iniciar_servidor(char* puerto);
 //ESPERA CLIENTE
 int esperar_cliente(int socket_servidor);
 //LIBERAR SOCKET
