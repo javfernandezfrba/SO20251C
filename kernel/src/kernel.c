@@ -33,6 +33,7 @@ int main(int argc, char* argv[]) {
 
 
     //coneccion con memoria
+    log_create(logger, "abriendo comunicacion con memoria");
     int coneccion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
     
