@@ -1,0 +1,24 @@
+#ifndef UTILS_SOCKETS_H_
+#define UTILS_SOCKETS_H_
+
+#include <stdlib.h>
+#include <stdio.h>
+
+//CREAR CONEXION
+int crear_conexion(char *ip, char* puerto);
+//INICIAR SERVIDOR
+int iniciar_servidor(void);
+//ESPERA CLIENTE
+int esperar_cliente(int socket_servidor);
+//LIBERAR SOCKET
+void liberar_conexion(int socket_cliente);
+
+
+/**
+* @brief Imprime un saludo por consola
+* @param quien Módulo desde donde se llama a la función
+* @return No devuelve nada
+*/
+void saludar(char* quien);
+
+#endif
