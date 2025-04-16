@@ -1,6 +1,8 @@
 #include <io.h>
 
 int main(int argc, char* argv[]) {
-    saludar("io");
+   
+    pause();
+
     return 0;
 }
