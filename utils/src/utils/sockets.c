@@ -1,4 +1,4 @@
-#include <sockets.h>
+#include "sockets.h"
 
 void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
@@ -37,7 +37,7 @@ int iniciar_servidor(char* puerto)
 
 	int socket_servidor;
 
-	struct addrinfo hints, *server_info, *p;
+	struct addrinfo hints, *server_info;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_UNSPEC;
@@ -57,7 +57,7 @@ int iniciar_servidor(char* puerto)
 	listen(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(server_info);
-	log_trace(logger, "Listo para escuchar a mi cliente");
+	//log_trace(logger, "Listo para escuchar a mi cliente");
 
 	return socket_servidor;
 }
@@ -69,7 +69,7 @@ int esperar_cliente(int socket_servidor)
 
 	// Aceptamos un nuevo cliente
 	int socket_cliente = accept(socket_servidor, NULL, NULL);
-	log_info(logger, "Se conecto un cliente!");
+	//log_info(logger, "Se conecto un cliente!");
 
 	return socket_cliente;
 }
@@ -77,4 +77,18 @@ int esperar_cliente(int socket_servidor)
 void liberar_conexion(int socket_cliente)
 {
 	close(socket_cliente);
+}
+
+int recibir_handshake(int socket) //Preventivo
+{
+	int32_t handshake;
+	recv(socket, &handshake, sizeof(int32_t), MSG_WAITALL);
+
+	return handshake;
+}
+
+void enviarHandshake(int conexion)
+{
+	int32_t handshake = 1;
+	send(conexion, &handshake, sizeof(int32_t), 0);
 }

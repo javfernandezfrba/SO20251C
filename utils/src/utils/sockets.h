@@ -15,10 +15,10 @@ int crear_conexion(char *ip, char* puerto);
 int iniciar_servidor(char* puerto);
 //ESPERA CLIENTE
 int esperar_cliente(int socket_servidor);
-//LIBERAR SOCKET
+//LIBERAR SOCKETs
 void liberar_conexion(int socket_cliente);
 //ENVIAR HANDSHAKE (1)
-void enviarHandshake(int conexion)
+void enviarHandshake(int conexion);
 //RECIBIR HANDSHAKE
 int recibir_handshake(int socket);
 
