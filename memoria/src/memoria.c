@@ -1,29 +1,19 @@
 #include <memoria.h> 
 
-    //globales
+    // globales
 
     t_log*    logger;
     t_config* config;
     char*     puerto_escucha;
     char*     tam_memoria;          
-    int       server_memoria;
+    int       server_memoria; // rev
     pthread_t hilo_escucha;
-    
-    // prototipos de funciones
-
-    void    iniciar_logger(void);
-    void    iniciar_config(void);
-    void    iniciar_servidor_memoria(void); // revisar
-    void    iniciar_hilo_escucha(void); // revisar 
-    void*   recepcion_conexiones(void* _); // revisar 
-    void*   memoria_handshake(void* arg);
-    void    cerrar_estructuras(void);
 
     int main(int argc, char* argv[]) {
     iniciar_logger();
     iniciar_config();
     iniciar_servidor_memoria();
-    iniciar_hilo_escucha();
+    recepcion_conexiones();
     cerrar_estructuras();
     return 0;
     }
@@ -49,16 +39,16 @@
     log_info(logger, "Memoria iniciada en puerto %d con tamaño %d bytes", puerto_escucha, tam_memoria);
     }
    
-   // SERVIDORES?????
 
-    void iniciar_hilo_escucha(void){
+
+    void iniciar_servidor_memoria(void){
     int socket_escucha=iniciar_servidor(puerto_escucha);
 
     pthread hilo;
-    }     // ????
+    }     
 
 
-    void* recepcion_conexiones(void* _) {
+    void recepcion_conexiones() {
     while(true){
     int socket = esperar_cliente(socket_escucha);
     
@@ -77,7 +67,7 @@
     }   // handshake
 
     void cerrar_estructuras(void) {
-    log_info(logger, "Liberando recursos de Memoria");
+    log_info(logger, "Liberando Memoria");
     config_destroy(config);
     log_destroy(logger);
     }

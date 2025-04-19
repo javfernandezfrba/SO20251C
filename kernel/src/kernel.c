@@ -8,7 +8,7 @@ int main(int argc, char* argv[]) {
     char* puerto_memoria;
     char* puerto_escucha_dispatch;
     char* puerto_escucha_interrupt;
-    char* puerto_escucha_io;
+    char* puerto_escucha_io; 
 
     //iniciar logger
     logger = log_create("kernel.log", "KERNEL", false, LOG_LEVEL_TRACE);
