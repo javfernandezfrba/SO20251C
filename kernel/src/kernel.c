@@ -10,10 +10,13 @@
     int server_cpu_dispatch;
     int server_cpu_interrupt;
     int server_io;
-    pthread hilo_escucha_cpu;
-    pthread hilo_escucha_io;
+    pthread_t hilo_escucha_cpu;
+    pthread_t hilo_escucha_io;
     t_list *cpu_list;
     t_list *io_list;
+    Cpu *cpu;
+    Io *io;
+
 
 int main(int argc, char* argv[]) {
     
@@ -38,7 +41,7 @@ int main(int argc, char* argv[]) {
 
 
 void iniciar_logger(){
-    logger = log_create("kernel.log", "KERNEL", false, LOG_LEVEL_TRACE);
+    logger = log_create("kernel.log", "KERNEL", true, LOG_LEVEL_TRACE);
 
     log_info(logger, "logger creado");
 }
@@ -72,25 +75,25 @@ void iniciar_estructuras(){
 }
 
 void cerrar_estructuras(){
-    cpu_list = list_destroy();
-    io_list = list_destroy();
+    list_destroy(cpu_list);
+    list_destroy(io_list);
 }
 
 void conectar_memoria(){
     log_info(logger, "abriendo comunicacion con memoria");
     int coneccion_memoria = crear_conexion(ip_memoria, puerto_memoria);
     enviarHandshake(coneccion_memoria);
-    log_info(logger, "Handshake enviado a memoria")
+    log_info(logger, "Handshake enviado a memoria");
 }
 
 void* recepcion_cpu(void*){
 
     while(true){
-        Cpu *cpu = malloc(sizeof(Cpu));
+        cpu = malloc(sizeof(Cpu));
         cpu->socket_dispatch = esperar_cliente(server_cpu_dispatch);
         cpu->socket_interrupt = esperar_cliente(server_cpu_interrupt);
 
-        int err = pthread_create(&cpu->hilo_io, NULL, cpu_handshake, (void *) cpu);
+        int err = pthread_create(&cpu->hilo_cpu, NULL, cpu_handshake, NULL);
         //list_add(cpu_list, (void*) cpu);
         log_debug(logger, "Añade cpu!");
     }
@@ -98,16 +101,15 @@ void* recepcion_cpu(void*){
 
 void* recepcion_io(void*){
     while(true){
-        Io* io = malloc(sizeof(Io));
+        io = malloc(sizeof(Io));
         io->socket_io = esperar_cliente(server_io);
 
-        int err = pthread_create(&io->hilo_io, NULL, io_handshake, (void)*io);
+        int err = pthread_create(&io->hilo_io, NULL, io_handshake, NULL);
         log_debug(logger, "Añade io!");
     }
 }
 
-void* cpu_handshake(void* cpu){
-    Cpu* cpu = (Cpu*) cpu;
+void* cpu_handshake(void*){
 
     int handshake_dispatch = recibir_handshake(cpu->socket_dispatch);
     int handshake_interrupt = recibir_handshake(cpu->socket_interrupt);
@@ -118,8 +120,7 @@ void* cpu_handshake(void* cpu){
     free(cpu);
 }
 
-void io_handshake(void* io){
-    Io* io = (Io*) io;
+void* io_handshake(void*){
 
     int handshake_io = recibir_handshake(io->socket_io);
     log_info(logger, "handshake de io recibido");

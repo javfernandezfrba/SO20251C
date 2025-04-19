@@ -8,6 +8,7 @@
 #include<sys/socket.h>
 #include<netdb.h>
 #include<unistd.h>
+#include<pthread.h>
 
 //CREAR CONEXION
 int crear_conexion(char *ip, char* puerto);
@@ -18,7 +19,7 @@ int esperar_cliente(int socket_servidor);
 //LIBERAR SOCKET
 void liberar_conexion(int socket_cliente);
 //ENVIAR HANDSHAKE (1)
-void enviarHandshake(int conexion)
+void enviarHandshake(int conexion);
 //RECIBIR HANDSHAKE
 int recibir_handshake(int socket);
 

@@ -24,8 +24,8 @@
     extern char* puerto_escucha_dispatch;
     extern char* puerto_escucha_interrupt;
     extern char* puerto_escucha_io;
-    extern pthread hilo_escucha_cpu;
-    extern pthread hilo_escucha_io;
+    extern pthread_t hilo_escucha_cpu;
+    extern pthread_t hilo_escucha_io;
     extern t_list *cpu_list;
     extern t_list *io_list;
 
@@ -34,5 +34,11 @@
     void iniciar_config();
     void iniciar_servidores();
     void iniciar_hilos_de_escucha();
+    void* recepcion_cpu(void*);
+    void* recepcion_io(void*);
+    void* cpu_handshake(void* cpu);
+    void* io_handshake(void* io);
+    void cerrar_estructuras();
+    void conectar_memoria();
 
 #endif
