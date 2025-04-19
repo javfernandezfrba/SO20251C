@@ -10,7 +10,8 @@
 #include <unistd.h>
 #include <commons/log.h>
 #include <commons/config.h>
-#endif 
+#include "utils/sockets.h"
+
 
     void    iniciar_logger(void);
     void    iniciar_config(void);
@@ -18,3 +19,6 @@
     void    recepcion_conexiones(); 
     void*   memoria_handshake(void* arg);
     void    cerrar_estructuras(void);
+    void*   handshake(void*);
+
+#endif 

@@ -8,6 +8,9 @@
     char*     tam_memoria;          
     int       server_memoria; // rev
     pthread_t hilo_escucha;
+    int socket_escucha;
+    int socket_handshake;
+    
 
     int main(int argc, char* argv[]) {
     iniciar_logger();
@@ -22,48 +25,40 @@
 
     void iniciar_logger(void) {
     logger = log_create("memoria.log", "MEMORIA", true, LOG_LEVEL_INFO);
-    if(logger == NULL) {
-        fprintf(stderr, "Error al crear el log\n"); //opcional
-        return 1;
-    }}
+    }
     
    
     void iniciar_config(void) {
     t_config* config = config_create("memoria.config");
-    if (config == NULL) {
-        log_error(logger, "No se pudo leer el archivo de configuración"); // opcional, error por si no se encuentra
-        return 1;
-    }
+    
     puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
     tam_memoria = config_get_string_value(config, "TAM_MEMORIA");
-    log_info(logger, "Memoria iniciada en puerto %d con tamaño %d bytes", puerto_escucha, tam_memoria);
+    log_info(logger, "Memoria iniciada en puerto %s con tamaño %s bytes", puerto_escucha, tam_memoria);
     }
    
 
 
     void iniciar_servidor_memoria(void){
-        int socket_escucha=iniciar_servidor(puerto_escucha);
+        int socket_escucha= iniciar_servidor(puerto_escucha);
 
-        pthread hilo;
+        pthread_t hilo;
         }     
 
 
     void recepcion_conexiones() {
         while(true){
-        int socket = esperar_cliente(socket_escucha);
+        int socket_handshake = esperar_cliente(socket_escucha);
 
         pthread_t hilo;
-        int err = pthread_create(&hilo, NULL, handshake, (void)* socket);
-        free(socket);
+        int err = pthread_create(&hilo, NULL, handshake, NULL);
+        close(socket);
         }}
 
 
-    void* handshake(void* socket){
-        int* socket = (int*) socket;
-        free(socket);
-        int handshake_hilo = recibir_handshake(socket);
-        log_info(logger, "handshake realizado", socket);
-        close(socket);
+    void* handshake(void*){
+        int handshake_hilo = recibir_handshake(socket_handshake);
+        log_info(logger, "handshake realizado %s", socket_handshake);
+        close(socket_handshake);
         return NULL;
         }   
        // handshake
@@ -75,5 +70,4 @@
         }
 
 
-    return 0;
-}
+    
