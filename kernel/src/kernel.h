@@ -36,8 +36,8 @@
     void iniciar_hilos_de_escucha();
     void* recepcion_cpu(void*);
     void* recepcion_io(void*);
-    void* cpu_handshake(void* cpu);
-    void* io_handshake(void* io);
+    void* cpu_handshake(void*);
+    void* io_handshake(void*);
     void cerrar_estructuras();
     void conectar_memoria();
 

@@ -31,11 +31,14 @@ int main(int argc, char* argv[]) {
 
     iniciar_hilos_de_escucha();
 
-    conectar_memoria();
+    //conectar_memoria();
 
-    cerrar_estructuras();
+    //cerrar_estructuras();
     
     //saludar("kernel");
+
+    pthread_join(hilo_escucha_cpu, NULL);
+    pthread_join(hilo_escucha_io, NULL);
     return 0;
 }
 
@@ -65,7 +68,9 @@ void iniciar_servidores(){
     }
 
 void iniciar_hilos_de_escucha(){
+    log_info(logger, "abriendo hilo cpu");
     int err_cpu = pthread_create(&hilo_escucha_cpu, NULL, recepcion_cpu, NULL);
+    log_info(logger, "abriendo hilo io");
     int err_io = pthread_create(&hilo_escucha_io, NULL, recepcion_io, NULL);
 }
 
@@ -90,7 +95,9 @@ void* recepcion_cpu(void*){
 
     while(true){
         cpu = malloc(sizeof(Cpu));
+        log_info(logger, "esperando cliente dispatch");
         cpu->socket_dispatch = esperar_cliente(server_cpu_dispatch);
+        log_info(logger, "esperando cliente interrupt");
         cpu->socket_interrupt = esperar_cliente(server_cpu_interrupt);
 
         int err = pthread_create(&cpu->hilo_cpu, NULL, cpu_handshake, NULL);
@@ -102,10 +109,11 @@ void* recepcion_cpu(void*){
 void* recepcion_io(void*){
     while(true){
         io = malloc(sizeof(Io));
+        log_info(logger, "esperando cliente io");
         io->socket_io = esperar_cliente(server_io);
 
         int err = pthread_create(&io->hilo_io, NULL, io_handshake, NULL);
-        log_debug(logger, "Añade io!");
+        log_info(logger, "Añade io!");
     }
 }
 
