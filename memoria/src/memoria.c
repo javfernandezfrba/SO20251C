@@ -42,35 +42,37 @@
 
 
     void iniciar_servidor_memoria(void){
-    int socket_escucha=iniciar_servidor(puerto_escucha);
+        int socket_escucha=iniciar_servidor(puerto_escucha);
 
-    pthread hilo;
-    }     
+        pthread hilo;
+        }     
 
 
     void recepcion_conexiones() {
-    while(true){
-    int socket = esperar_cliente(socket_escucha);
-    
-    int err = pthread_create(&hilo, NULL, handshake, (void)* socket);
-    }
+        while(true){
+        int socket = esperar_cliente(socket_escucha);
+
+        pthread_t hilo;
+        int err = pthread_create(&hilo, NULL, handshake, (void)* socket);
+        free(socket);
+        }}
+
 
     void* handshake(void* socket){
-    int* socket = (int*) socket;
-
-    int handshake_hilo = recibir_handshake(socket);
-
-    log_info(logger, "handshake realizado");
-
-    close(socket);
-    }   
-    }   // handshake
+        int* socket = (int*) socket;
+        free(socket);
+        int handshake_hilo = recibir_handshake(socket);
+        log_info(logger, "handshake realizado", socket);
+        close(socket);
+        return NULL;
+        }   
+       // handshake
 
     void cerrar_estructuras(void) {
-    log_info(logger, "Liberando Memoria");
-    config_destroy(config);
-    log_destroy(logger);
-    }
+        log_info(logger, "Liberando Memoria");
+        config_destroy(config);
+        log_destroy(logger);
+        }
 
 
     return 0;
