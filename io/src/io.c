@@ -22,6 +22,11 @@ int main(int argc, char* argv[]){
 
     //configs
     config = config_create("/home/utnso/tp-2025-1c-SMPJL2025/io/io.config");
+    if (config == NULL) {
+        printf("No se pudo leer el archivo de configuración.\n");
+        return 1;
+    }
+
     IP_KERNEL = config_get_string_value(config, "ip_kernel");
     PUERTO_KERNEL = config_get_string_value(config, "puerto_kernel");
     log_level = config_get_string_value(config, "log_level");
@@ -36,7 +41,38 @@ int main(int argc, char* argv[]){
 
     //handshake con modulo kernel
     enviarHandshake(socket_kernel);
-    log_info(logger, "handshake io-kernel correcto.");
+    log_info(logger, "handshake IO-Kernel correcto.");
 
+   
+   // Bucle de atención de solicitudes de IO
+   while (1) {
+   
+    t_solicitud_io solicitud;
+
+    int bytes_recibidos = recv(socket_kernel, &solicitud, sizeof(t_solicitud_io), 0);
+
+    if (bytes_recibidos <= 0) {
+        // Si Kernel se desconecta o hay error
+        log_warning(logger, "Kernel desconectado o error de recepción. Cerrando IO.");
+        break;
+    }
+
+    // Loguear inicio de IO
+    log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", solicitud.pid, solicitud.tiempo);
+
+    // Simular operación de IO
+    usleep(solicitud.tiempo * 1000);
+
+    // Enviar resultado de IO finalizada al Kernel
+    int resultado = 1;
+    send(socket_kernel, &resultado, sizeof(int), 0);
+
+    // Loguear fin de IO
+    log_info(logger, "## PID: %d - Fin de IO", solicitud.pid);
+}
+
+    close(socket_kernel);
+    config_destroy(config);
+    log_destroy(logger);
     return 0;
 }
