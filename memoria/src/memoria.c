@@ -8,16 +8,19 @@
     char*     tam_memoria;          
     int       server_memoria; // rev
     pthread_t hilo_escucha;
+    t_dictionary* instrucciones_por_pid;
+    metricas_t*   metricas_por_pid;
 
     int main(int argc, char* argv[]) {
     iniciar_logger();
     iniciar_config();
+    iniciar_estructuras();   // NUEVO
     iniciar_servidor_memoria();
     recepcion_conexiones();
     cerrar_estructuras();
     return 0;
-    }
-    
+}
+
     // FUNCIONES 
 
     void iniciar_logger(void) {
@@ -67,6 +70,77 @@
         return NULL;
         }   
        // handshake
+
+        /* void* memoria_handshake(void* arg){
+        int socket_cpu = *((int*)arg);
+        free(arg);
+
+        // recibo el código de operación
+        int op_code;
+        recv(socket_cpu, &op_code, sizeof(op_code), 0);
+
+        switch(op_code) {
+        case GET_INSTRUCTION:
+            atender_get_instruction(socket_cpu);
+            break;
+
+        // aquí irían otros casos de syscalls que implementes…
+        }
+
+        close(socket_cpu);
+        return NULL; 
+        */
+
+
+
+    void cargar_proceso(int pid, char* path) {
+    FILE* archivo = fopen(path, "r");
+
+    char linea[128];
+    t_list* instrucciones = list_create();
+
+    while (fgets(linea, sizeof(linea), archivo)) {
+    
+        linea[strcspn(linea, "\n")] = '\0';
+
+        char* instruccion = strdup(linea);
+        list_add(instrucciones, instruccion);
+
+        log_info(logger, "PID %d: Instrucción cargada -> %s", pid, instruccion);
+    }
+    } fclose(archivo);
+
+    void iniciar_estructuras(void) {
+    // lista de procesos
+    procesos_en_memoria = list_create();
+
+    //diccionario y array de métricas
+    instrucciones_por_pid = dictionary_create();
+    metricas_por_pid       = calloc(MAX_PID, sizeof(metricas_t));
+    }
+
+
+
+
+
+
+
+    ProcesoMemoria* nuevo = malloc(sizeof(ProcesoMemoria));
+    nuevo->pid = pid;
+    nuevo->instrucciones = instrucciones;
+
+    list_add(procesos_en_memoria, nuevo);
+    log_info(logger, "Proceso PID %d cargado con %d instrucciones", pid, list_size(instrucciones));
+}
+
+
+
+
+
+
+
+
+
 
     void cerrar_estructuras(void) {
         log_info(logger, "Liberando Memoria");
