@@ -2,13 +2,12 @@
 int main(int argc, char* argv[]){
 
     //nombre dispostitivo io
-    /*
     if (argc < 2){
         printf("Falta el nombre del dispositivo IO.\n");
         return 1;
     }
-    char* nombre_io = argv[0];
-    */
+    char* nombre_io = argv[1];
+    
     //variables
     t_log* logger;
     t_config* config;
@@ -40,7 +39,7 @@ int main(int argc, char* argv[]){
     log_info(logger, "conectado al kernel.");
 
     //handshake con modulo kernel
-    enviarHandshake(socket_kernel);
+    enviarHandshake(int socket_kernel);
     log_info(logger, "handshake IO-Kernel correcto.");
 
    
@@ -49,10 +48,13 @@ int main(int argc, char* argv[]){
    
     t_solicitud_io solicitud;
 
-    int bytes_recibidos = recv(socket_kernel, &solicitud, sizeof(t_solicitud_io), 0);
-
-    if (bytes_recibidos <= 0) {
-        // Si Kernel se desconecta o hay error
+    int bytes_pid = recv(socket_kernel, &solicitud.pid, sizeof(uint32_t), 0);
+    if (bytes_pid <= 0) {
+        log_warning(logger, "Error al recibir PID o desconexión.");
+        break;
+    }
+    int bytes_tiempo = recv(socket_kernel, &solicitud.tiempo, sizeof(uint32_t), 0);
+    if (bytes_tiempo <= 0) {
         log_warning(logger, "Kernel desconectado o error de recepción. Cerrando IO.");
         break;
     }
