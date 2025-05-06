@@ -10,12 +10,28 @@
     typedef struct {
         int socket_dispatch, socket_interrupt; // Sockets
         pthread_t hilo_cpu;
+        Pcb pcb_actual;
     } Cpu;
 
     typedef struct {
         int socket_io; // Sockets
         pthread_t hilo_io;
     } Io;
+
+    
+    typedef struct {
+        int32_t pid;
+        int32_t pc;
+        //Metricas_Estado met_est;
+        //Metricas_Tiempo met_tem;
+    } Pcb;
+    
+    typedef enum {
+        IO,
+        INIT_PROC,
+        DUMP_MEMORY,
+        EXIT
+    } Cod_operacion;
 
     extern t_log* logger;
 	extern t_config* config;
@@ -36,8 +52,6 @@
     void iniciar_hilos_de_escucha();
     void* recepcion_cpu(void*);
     void* recepcion_io(void*);
-    void* cpu_handshake(void*);
-    void* io_handshake(void*);
     void cerrar_estructuras();
     void conectar_memoria();
 

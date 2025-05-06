@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
     
     iniciar_config();
 
-    //iniciar_estructuras();
+    iniciar_estructuras();
 
     iniciar_servidores();
 
@@ -100,8 +100,11 @@ void* recepcion_cpu(void*){
         log_info(logger, "esperando cliente interrupt");
         cpu->socket_interrupt = esperar_cliente(server_cpu_interrupt);
 
-        int err = pthread_create(&cpu->hilo_cpu, NULL, cpu_handshake, NULL);
-        //list_add(cpu_list, (void*) cpu);
+        int handshake_dispatch = recibir_handshake(cpu->socket_dispatch);
+        int handshake_interrupt = recibir_handshake(cpu->socket_interrupt);
+        log_info(logger, "handshakes de dispatch e interrupt recibidos");
+
+        list_add(cpu_list, (void*) cpu);
         log_debug(logger, "Añade cpu!");
     }
 }
@@ -112,27 +115,45 @@ void* recepcion_io(void*){
         log_info(logger, "esperando cliente io");
         io->socket_io = esperar_cliente(server_io);
 
-        int err = pthread_create(&io->hilo_io, NULL, io_handshake, NULL);
+        int handshake_io = recibir_handshake(io->socket_io);
+        log_info(logger, "handshake de io recibido");
+
+        list_add(io_list)
         log_info(logger, "Añade io!");
     }
 }
 
-void* cpu_handshake(void*){
 
-    int handshake_dispatch = recibir_handshake(cpu->socket_dispatch);
-    int handshake_interrupt = recibir_handshake(cpu->socket_interrupt);
-    log_info(logger, "handshakes de dispatch e interrupt recibidos");
+/*
+void ejecutar_cpu(Cpu &cpu){
 
-    close(cpu->socket_dispatch);
-    close(cpu->socket_interrupt);
-    free(cpu);
+    enviar_proceso(cpu->pcb_actual, cpu->socket_dispatch);
+    pthread_create(&hilo_escucha_operacion, NULL, escucha_operacion, cpu);
+
+
 }
 
-void* io_handshake(void*){
+void* escucha_operacion(void* arg){
+    Cpu* cpu = (Cpu*) arg;
 
-    int handshake_io = recibir_handshake(io->socket_io);
-    log_info(logger, "handshake de io recibido");
+    while(1){
+        Cod_operacion codigo_op = recibir_operacion(cpu->socket_dispatch);
 
-    close(io->socket_io);
-    free(io);
+        switch(codigo_op){
+            case IO:
+                TODO(SEGURO HAGO UN HILO BUSCAR_IO)
+                break;
+            case INIT_PROC:
+                TODO(SEGURO SE HACE UNA FUNCION CREAR_NUEVO_PROC)
+                break;
+            case DUMP_MEMORY:
+                TODO
+                break;
+            case EXIT;
+                TODO
+                break;
+        }
+    }
+        
 }
+*/
