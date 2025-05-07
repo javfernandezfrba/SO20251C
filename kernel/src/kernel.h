@@ -4,17 +4,17 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
+#include <commons/collections/queue.h>
 #include "utils/sockets.h"
 #include <pthread.h>
 
     typedef struct {
-        int socket_dispatch, socket_interrupt; // Sockets
+        int32_t socket_dispatch, socket_interrupt; // Sockets
         pthread_t hilo_cpu;
-        Pcb pcb_actual;
     } Cpu;
 
     typedef struct {
-        int socket_io; // Sockets
+        int32_t socket_io; // Sockets
         pthread_t hilo_io;
     } Io;
 
@@ -54,5 +54,7 @@
     void* recepcion_io(void*);
     void cerrar_estructuras();
     void conectar_memoria();
+    void* escucha_operacion(void* arg);
+    void* planificador_corto(void*);
 
 #endif

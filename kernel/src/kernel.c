@@ -118,20 +118,11 @@ void* recepcion_io(void*){
         int handshake_io = recibir_handshake(io->socket_io);
         log_info(logger, "handshake de io recibido");
 
-        list_add(io_list)
+        list_add(io_list);
         log_info(logger, "Añade io!");
     }
 }
 
-
-/*
-void ejecutar_cpu(Cpu &cpu){
-
-    enviar_proceso(cpu->pcb_actual, cpu->socket_dispatch);
-    pthread_create(&hilo_escucha_operacion, NULL, escucha_operacion, cpu);
-
-
-}
 
 void* escucha_operacion(void* arg){
     Cpu* cpu = (Cpu*) arg;
@@ -141,19 +132,48 @@ void* escucha_operacion(void* arg){
 
         switch(codigo_op){
             case IO:
-                TODO(SEGURO HAGO UN HILO BUSCAR_IO)
+                //TODO(SEGURO HAGO UN HILO BUSCAR_IO)
                 break;
             case INIT_PROC:
-                TODO(SEGURO SE HACE UNA FUNCION CREAR_NUEVO_PROC)
+                //TODO(SEGURO SE HACE UNA FUNCION CREAR_NUEVO_PROC)
                 break;
             case DUMP_MEMORY:
-                TODO
+                //TODO
                 break;
             case EXIT;
-                TODO
+                //TODO
                 break;
         }
     }
         
 }
-*/
+
+void* planificador_corto(void*){
+
+    while(true){
+    
+    sem_wait(&hay_procesos_ready);
+    sem_wait(&hay_cpus_disponibles);
+
+    Pcb* pcb_exec = malloc(sizeof(Pcb));
+
+    pthread_mutex_lock(&mutex_cola_ready);
+    pcb_exec = queue_pop(cola_ready);
+    pthread_mutex_unlock(&mutex_cola_ready);    
+
+
+    Cpu* cpu_exec = malloc(sizeof(Cpu));
+    pthread_mutex_lock(&mutex_lista_cpu);
+    cpu_exec= list_get(&cpu_list);
+    pthread_mutex_unlock(&mutex_lista_cpu);
+    
+    enviar_pcb_exec(cpu_exec, pcb_exec);
+    pthread_create(&hilo_escucha_operacion, NULL, escucha_operacion, cpu_exec);
+
+    free(pcb_exec);
+    free(cpu_exec);
+
+    }
+
+}
+
