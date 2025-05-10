@@ -15,10 +15,7 @@ int main(int argc, char* argv[]){
     char* PUERTO_KERNEL;
     char* log_level;
 
-    //logger
-    logger = log_create("interfaz.log", "io",false,LOG_LEVEL_TRACE);
-    log_info(logger,"logger creado");
-
+    
     //configs
     config = config_create("/home/utnso/tp-2025-1c-SMPJL2025/io/io.config");
     if (config == NULL) {
@@ -29,6 +26,10 @@ int main(int argc, char* argv[]){
     IP_KERNEL = config_get_string_value(config, "ip_kernel");
     PUERTO_KERNEL = config_get_string_value(config, "puerto_kernel");
     log_level = config_get_string_value(config, "log_level");
+
+    //logger
+    logger = log_create("interfaz.log", "io", false, log_level_from_string(log_level));
+    log_info(logger,"logger creado");
 
     //socket al modulo kernel
     int socket_kernel = crear_conexion(IP_KERNEL, PUERTO_KERNEL);
@@ -41,12 +42,6 @@ int main(int argc, char* argv[]){
     //handshake con modulo kernel
     enviarHandshake(socket_kernel);
     log_info(logger, "handshake IO-Kernel correcto.");
-
-    void enviarNombre(int socket, char* nombre_io) {
-        uint32_t tamanio = strlen(nombre_io) + 1; // +1 para el '\0'
-        send(socket, &tamanio, sizeof(uint32_t), 0);     // Enviar tamaño
-        send(socket, nombre_io, tamanio, 0);             // Enviar nombre
-    }
     
     enviarNombre(socket_kernel, nombre_io);
     log_info(logger, "Nombre del IO enviado: %s", nombre_io);   // Bucle de atención de solicitudes de IO
