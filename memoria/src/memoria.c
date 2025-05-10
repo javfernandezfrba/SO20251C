@@ -47,17 +47,16 @@
 
 
     void* handshake(void* socket){
-        int* socket = (int*) socket;
-        free(socket);
-        int handshake_hilo = recibir_handshake(socket);
-        log_info(logger, "handshake realizado", socket);
+        int socket_cpu = *(int*) socket;
+        int handshake_hilo = recibir_handshake(socket_cpu);
+        log_info(logger, "handshake realizado");
 
-        switch (socket) {
-            case 1 GET_INSTRUCTION:
+        switch (socket_cpu) {
+            case 1: GET_INSTRUCTION:
             atender_get_instruction(socket_cpu);
             break; // revisar
         }  
-         close(socket_handshake);
+         close(socket_cpu);
         return NULL;
     }   
 
