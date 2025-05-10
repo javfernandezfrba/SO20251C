@@ -39,12 +39,19 @@ int main(int argc, char* argv[]){
     log_info(logger, "conectado al kernel.");
 
     //handshake con modulo kernel
-    enviarHandshake(int socket_kernel);
+    enviarHandshake(socket_kernel);
     log_info(logger, "handshake IO-Kernel correcto.");
 
+    void enviarNombre(int socket, char* nombre_io) {
+        uint32_t tamanio = strlen(nombre_io) + 1; // +1 para el '\0'
+        send(socket, &tamanio, sizeof(uint32_t), 0);     // Enviar tamaño
+        send(socket, nombre_io, tamanio, 0);             // Enviar nombre
+    }
+    
+    enviarNombre(socket_kernel, nombre_io);
+    log_info(logger, "Nombre del IO enviado: %s", nombre_io);   // Bucle de atención de solicitudes de IO
    
-   // Bucle de atención de solicitudes de IO
-   while (1) {
+    while (1) {
    
     t_solicitud_io solicitud;
 
