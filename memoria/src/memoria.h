@@ -15,6 +15,8 @@
 #include <commons/collections/dictionary.h>
 #include <commons/collections/list.h>
 #include "utils/sockets.h"
+#include <stdint.h> 
+
 
 // Funciones
 void iniciar_logger(void);
@@ -29,10 +31,17 @@ void atender_get_instruction(int socket_cpu);
 void atender_get_free_space(int socket_cpu);
 
 // Estructuras
+#define GET_INSTRUCTION 1
+#define GET_FREE_SPACE  2
+
 typedef struct {
-    int pid;
-    t_list* instrucciones;
-} ProcesoMemoria;
+    uint32_t pid;   // ID de proceso
+    uint32_t pc;    // Program counter
+} t_request_get_instruction;
+
+typedef struct {
+    uint32_t length;  
+} t_response_get_instruction;
 
 typedef struct {
     int instrucciones_solicitadas;

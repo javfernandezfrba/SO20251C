@@ -47,27 +47,45 @@
 
 
     void* handshake(void* socket){
-        int socket_cpu = *(int*) socket;
+        int socket_cpu = *(int*) socket; // int socket_cpu = *((int*)arg); free(arg);
+
         int handshake_hilo = recibir_handshake(socket_cpu);
-        log_info(logger, "handshake realizado");
+        log_info(logger, "handshake realizado", socket_cpu);
 
-        switch (socket_cpu) {
-            case 1: GET_INSTRUCTION:
+        switch (handshake_hilo) {
+        case GET_INSTRUCTION:
             atender_get_instruction(socket_cpu);
-            break; // revisar
-        }  
-         close(socket_cpu);
-        return NULL;
-    }   
+            break;
+        case GET_FREE_SPACE:
+            atender_get_free_space(socket_cpu);
+            break;
+        }
 
-    void recepcion_conexiones() {
+    close(socket_cpu);
+    return NULL;
+}
+ 
+
+   /* void recepcion_conexiones() {
         while(true){
         int socket_handshake= esperar_cliente(socket_escucha);
 
         pthread_t hilo;
         int err = pthread_create(&hilo, NULL, handshake, NULL);
-        close(socket);
-        }}
+        }
+    } */
+
+    void recepcion_conexiones() {
+    while (true) {
+        int* socket_fd = malloc(sizeof(int));
+        *socket_fd = esperar_cliente(server_memoria);
+
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, handshake, socket_fd);
+        pthread_detach(hilo);
+    }
+}
+
 
 
     void iniciar_estructuras(void) {
@@ -78,25 +96,55 @@
    
 
     void atender_get_instruction(int socket_cpu) {
-    int pid, pc;
+    // int pid, pc;
 
-    recibir_request_get_instruction(socket_cpu); 
+    t_request_get_instruction req;
+    size_t to_recv = sizeof(req), total = 0;
+    char* ptr = (char*)&req;
+    while (total < to_recv) {
+        ssize_t n = recv(socket_cpu, ptr + total, to_recv - total, 0);
+        total += n;
+    }
 
-    t_list* lista = dictionary_get(instrucciones_por_pid, &pid);
-    char* instruccion_str = list_get(lista, pc);
+    uint32_t pid = ntohl(req.pid);
+    uint32_t pc  = ntohl(req.pc);
 
-    log_info(memoria_logger,
-             "## PID: %d - Obtener instrucción: %d - Instrucción: %s",
-             pid, pc, instruccion_str);
+    char* pid_str = string_itoa(pid);
 
-    int longitud = strlen(instruccion_str) + 1;
-    enviar_response_instruction(socket_cpu, instruccion);
+    if (!dictionary_has_key(instrucciones_por_pid, pid_str)) {
+        cargar_proceso(pid);      
+    }
+
+    t_list* lista = dictionary_get(instrucciones_por_pid, pid_str);
+    free(pid_str);
+
+    char* instruccion = list_get(lista, pc);
+    log_info(logger, "## PID: %u - Obtener instrucción: %u - Instrucción: %s", pid, pc, instruccion);
+
+    uint32_t len = strlen(instruccion) + 1; 
+
+    t_response_get_instruction resp;
+    resp.length = htonl(len);
+
+    size_t to_send = sizeof(resp), sent = 0;
+    char* send_ptr = (char*)&resp;
+    while (sent < to_send) {
+        ssize_t n = send(socket_cpu, send_ptr + sent, to_send - sent, 0);
+        sent += n; 
+    }
+    sent = 0;
+    to_send = len;
+    send_ptr = instruccion;
+    while (sent < to_send) {
+        ssize_t n = send(socket_cpu, send_ptr + sent, to_send - sent, 0);
+        sent += n; 
+    }
 
     metricas_por_pid[pid].instrucciones_solicitadas++;
 }
 
     void atender_get_free_space(int socket_cpu) {
-    int libre = 100000; // mock
+    int libre = 100000; // mock int32_t libre = htonl(100000);  mock convertido a orden de red
     log_info(logger, "Solicitud de espacio %d", libre);
     send(socket_cpu, &libre, sizeof(int), 0);
     }
@@ -105,8 +153,8 @@
     void cargar_proceso(int pid, char* path) {
     FILE* archivo = fopen(path, "r");
 
+    t_list* instrucciones = list_create(); 
     char linea[128]; // arbitrario
-    t_list* instrucciones = list_create();
 
     while (fgets(linea, sizeof(linea), archivo)) {
     
@@ -119,23 +167,12 @@
     }
     fclose(archivo);
 
-
-    /* ProcesoMemoria* nuevo = malloc(sizeof(ProcesoMemoria));
-    nuevo->pid = pid;
-    nuevo->instrucciones = instrucciones; */
-
     list_add(procesos_en_memoria, nuevo);
-    char* pid_str = string_from_format("%d", pid);
+    char* pid_str = string_itoa(pid);
     dictionary_put(instrucciones_por_pid, pid_str, instrucciones);
-   
 
-    log_info(logger,
-             "Proceso PID %d cargado con %d instrucciones",
-             pid,
-             list_size(instrucciones));
-             }
-
-
+    log_info(logger,"Proceso PID %d cargado con %d instrucciones", pid, list_size(instrucciones));
+    }
 
     void cerrar_estructuras(void) {
     log_info(logger, "liberando memoria");
@@ -144,5 +181,7 @@
     log_destroy(logger);
     config_destroy(config);
     close(server_memoria);
+    void destruir_lista(void* lista) {
+    list_destroy_and_destroy_elements(lista, free);
+    }
 }
-
