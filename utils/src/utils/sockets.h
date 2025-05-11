@@ -3,6 +3,11 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include<sys/types.h>
+#include<sys/socket.h>
+#include<netdb.h>
+#include<unistd.h>
+#include<pthread.h>
 
 //CREAR CONEXION
 int crear_conexion(char *ip, char* puerto);
