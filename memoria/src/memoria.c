@@ -117,6 +117,7 @@
    paquete_nuevo->codigo_operacion = SEND_INSTRUCTION;
    paquete_nuevo->buffer = crear_buffer_string(instruccion);
    enviar_paquete(paquete_nuevo, socket_instruccion);
+   free(instruccion); 
 }
 
     void atender_get_free_space(int socket_cpu) {
