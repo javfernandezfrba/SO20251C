@@ -39,12 +39,5 @@ typedef struct {
     uint32_t pc;    // Program counter
 } t_request_get_instruction;
 
-typedef struct {
-    uint32_t length;  
-} t_response_get_instruction;
-
-typedef struct {
-    int instrucciones_solicitadas;
-} metricas_t;
 
 #endif

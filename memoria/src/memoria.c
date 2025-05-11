@@ -11,7 +11,6 @@
     int socket_escucha;
     int socket_handshake;
     t_dictionary* instrucciones_por_pid;
-    metricas_t*   metricas_por_pid;
 
     int main(int argc, char* argv[]) {
     iniciar_logger();
@@ -46,13 +45,15 @@
         }     
 
 
-    void* handshake(void* socket){
-        int socket_cpu = *(int*) socket; // int socket_cpu = *((int*)arg); free(arg);
+    void* handshake(void* arg){
+        int socket_cpu = *((int*)arg); 
+        free(arg);
 
         int handshake_hilo = recibir_handshake(socket_cpu);
         log_info(logger, "handshake realizado", socket_cpu);
 
-        switch (handshake_hilo) {
+        t_paquete paquete = recibir_codigo_operacion(socket_cpu);
+        switch (paquete->codigo_operacion) {
         case GET_INSTRUCTION:
             atender_get_instruction(socket_cpu);
             break;
@@ -63,84 +64,59 @@
 
     close(socket_cpu);
     return NULL;
-}
+    }
  
 
-   /* void recepcion_conexiones() {
+    void recepcion_conexiones() {
         while(true){
         int socket_handshake= esperar_cliente(socket_escucha);
 
         pthread_t hilo;
         int err = pthread_create(&hilo, NULL, handshake, NULL);
         }
-    } */
-
-    void recepcion_conexiones() {
-    while (true) {
-        int* socket_fd = malloc(sizeof(int));
-        *socket_fd = esperar_cliente(server_memoria);
-
-        pthread_t hilo;
-        pthread_create(&hilo, NULL, handshake, socket_fd);
-        pthread_detach(hilo);
     }
-}
-
-
 
     void iniciar_estructuras(void) {
     instrucciones_por_pid = dictionary_create();
-    metricas_por_pid      = calloc(1000, sizeof(metricas_t));
-    log_info(logger, "Estructuras de memoria inicializadas");
     }
-   
 
-    void atender_get_instruction(int socket_cpu) {
+   
+    t_request_get_instruction* instruccion_serializar(t_buffer* buffer) {
+    t_request_get_instruction* instruccion = malloc(sizeof(t_request_get_instruction));
+    
+    void* stream = buffer->stream;
+
+    memcpy(&(instruccion->pid), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    memcpy(&(instruccion->pc), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    return instruccion;
+    }
+
+
+    void atender_get_instruction(t_buffer* buffer; int socket_instruccion) {
     // int pid, pc;
 
-    t_request_get_instruction req;
-    size_t to_recv = sizeof(req), total = 0;
-    char* ptr = (char*)&req;
-    while (total < to_recv) {
-        ssize_t n = recv(socket_cpu, ptr + total, to_recv - total, 0);
-        total += n;
-    }
+    t_request_get_instruction *req = instruccion_serializar(buffer); 
 
-    uint32_t pid = ntohl(req.pid);
-    uint32_t pc  = ntohl(req.pc);
-
-    char* pid_str = string_itoa(pid);
+    char* pid_str = string_itoa(req -> pid);
 
     if (!dictionary_has_key(instrucciones_por_pid, pid_str)) {
-        cargar_proceso(pid);      
+        cargar_proceso(req -> pid);      
     }
 
     t_list* lista = dictionary_get(instrucciones_por_pid, pid_str);
     free(pid_str);
 
-    char* instruccion = list_get(lista, pc);
-    log_info(logger, "## PID: %u - Obtener instrucción: %u - Instrucción: %s", pid, pc, instruccion);
+    char* instruccion = list_get(lista, req -> pc);
+    log_info(logger, "## PID: %u - Obtener instrucción: %u - Instrucción: %s", req -> pid, req -> pc, instruccion);
 
-    uint32_t len = strlen(instruccion) + 1; 
-
-    t_response_get_instruction resp;
-    resp.length = htonl(len);
-
-    size_t to_send = sizeof(resp), sent = 0;
-    char* send_ptr = (char*)&resp;
-    while (sent < to_send) {
-        ssize_t n = send(socket_cpu, send_ptr + sent, to_send - sent, 0);
-        sent += n; 
-    }
-    sent = 0;
-    to_send = len;
-    send_ptr = instruccion;
-    while (sent < to_send) {
-        ssize_t n = send(socket_cpu, send_ptr + sent, to_send - sent, 0);
-        sent += n; 
-    }
-
-    metricas_por_pid[pid].instrucciones_solicitadas++;
+   t_paquete *paquete_nuevo = malloc(sizeof(t_paquete));
+   paquete_nuevo->codigo_operacion = SEND_INSTRUCTION;
+   paquete_nuevo->buffer = crear_buffer_string(instruccion);
+   enviar_paquete(paquete_nuevo, socket_instruccion);
 }
 
     void atender_get_free_space(int socket_cpu) {
