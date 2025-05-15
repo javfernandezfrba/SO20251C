@@ -31,6 +31,10 @@ t_log* inicializar_logger(const char* log_path, const char* program_name, const 
 
 // Crea el string JSON de handshake con el identificador cpu_id
 // El string debe liberarse con free() tras su uso
-//char* crear_handshake(int32_t cpu_id); 
+//char* crear_handshake(int32_t cpu_id); Esto hay que probarlo(check2)
+
+
+// 4)Bucle fetch-decode-execute (check 2)
+void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger);
 
 #endif // MODULO_CPU_H

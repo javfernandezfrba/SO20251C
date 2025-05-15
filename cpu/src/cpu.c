@@ -11,6 +11,69 @@ t_log* inicializar_logger(const char* log_path, const char* program_name, const 
     return log_create(log_path, program_name, true, lvl);
 }
 
+// 3) crear_handshake (chequear en el check2)
+//char* crear_handshake(int32_t cpu_id) {
+//    return string_from_format(HANDSHAKE_FMT, cpu_id);
+//}
+
+//Cpu_run: bucle fetch-decode-execute(check2)
+void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
+    char buffer[256];
+        while (1) {
+            // FETCH
+            ssize_t bytes = recv(sock_disp, buffer, sizeof(buffer) - 1, 0);
+            if (bytes <= 0) {
+                log_error(logger, "recv DISPATCH falló o cierre (%zd)", bytes);
+                break;
+            }
+            buffer[bytes] = '\0';
+            log_info(logger, "FETCH recibido: %s", buffer);
+
+            // Solicitar instrucción a Memoria
+            send(sock_mem, buffer, strlen(buffer), 0);
+            ssize_t inst_bytes = recv(sock_mem, buffer, sizeof(buffer) - 1, 0);
+            if (inst_bytes <= 0) {
+                log_error(logger, "recv MEMORIA falló o cierre (%zd)", inst_bytes);
+                break;
+            }
+            buffer[inst_bytes] = '\0';
+            log_info(logger, "INSTRUCCION: %s", buffer);
+
+            // Decode & Execute
+            char* op = strtok(buffer, " \n");
+            if      (strcmp(op, "NOOP")  == 0) log_info(logger, "Ejecutando NOOP");
+            else if (strcmp(op, "WRITE") == 0) {
+                char* addr = strtok(NULL, " ");
+                char* dat  = strtok(NULL, "\n");
+                log_info(logger, "WRITE addr=%s data=%s", addr, dat);
+                // pendiente: send(sock_mem,...)
+            }
+            else if (strcmp(op, "READ")  == 0) {
+                char* addr = strtok(NULL, " ");
+                char* sz   = strtok(NULL, "\n");
+                log_info(logger, "READ addr=%s size=%s", addr, sz);
+                // pendiente: send(sock_mem,...)
+            }
+            else if (strcmp(op, "GOTO")  == 0) {
+                char* tgt = strtok(NULL, "\n");
+                log_info(logger, "GOTO %s", tgt);
+            }
+            else if (strcmp(op, "IO")    == 0) {
+                char* tms = strtok(NULL, "\n");
+                log_info(logger, "SYSCALL IO %sms", tms);
+                // pendiente: send(sock_int,...)
+            }
+            else if (strcmp(op, "EXIT")  == 0) {
+                log_info(logger, "SYSCALL EXIT → finalizando CPU");
+                break;
+            }
+            else {
+                log_warning(logger, "Opcode desconocido: %s", op);
+            }
+        }
+}
+
+
 // Punto de entrada principal
 int main(int argc, char** argv) {
     if (argc != 2) {
@@ -31,20 +94,31 @@ int main(int argc, char** argv) {
 
     // 2. Inicializar logger
     t_log* logger = inicializar_logger("cpu.log", "CPU", nivel_log);
+    log_info(logger, "Logger creado");
 
     // 3. Conectarse a DISPATCH y enviar handshake
     int sock_disp = crear_conexion(ip_kernel, puerto_dispatch);
+    if(sock_disp < 0){
+        log_error(logger, "Error conectando a DISPATCH");
+        return EXIT_FAILURE;
+    }
+    log_info(logger, "Conectado a DISPATCH");
     
     // 4. Conectarse a INTERRUPT y enviar handshake
     int sock_int = crear_conexion(ip_kernel, puerto_interrupt);
+    log_info(logger, "Conectado a INTERRUPT");
     
-    //5. Enviar Handshake al kernel
+    // 5. Conectarse a memoria y enviar handshake
+    int sock_mem=crear_conexion(ip_memoria, puerto_memoria);
+    log_info(logger, "Conectado a MEMORIA");
+
+    //6. Enviar Handshake al kernel
     enviarHandshake(sock_disp);
     enviarHandshake(sock_int);
-
-    // 6. Conectarse a memoria y enviar handshake
-    int sock_mem=crear_conexion(ip_memoria, puerto_memoria);
     enviarHandshake(sock_mem);
+
+    // 7. (Check 2): Arrancar ciclo fetch-decode-execute
+    cpu_run(sock_disp, sock_int, sock_mem, logger);
 
     // Checkpoint 1 cumplido
 
