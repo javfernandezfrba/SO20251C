@@ -11,26 +11,42 @@ t_log* inicializar_logger(const char* log_path, const char* program_name, const 
     return log_create(log_path, program_name, true, lvl);
 }
 
-// 3) crear_handshake (chequear en el check2)
-//char* crear_handshake(int32_t cpu_id) {
-//    return string_from_format(HANDSHAKE_FMT, cpu_id);
-//}
+
 
 //Cpu_run: bucle fetch-decode-execute(check2)
 void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
-    char buffer[256];
+    //char buffer[256];
+    //FETCH    
+    t_paquete* paquete_pcb = recibir_paquete(sock_disp)
+    Pcb *pcb = deserializar_pcb(paquete_pcb->buffer);
+
+    t_request_get_instruction* instruccion = malloc(sizeof(t_request_get_instruction));
+
+    instruccion->pid = pcb->pid;
+    instruccion->pc = pcb->pc;
+
+    enviar_pedido_instruccion(instruccion, sock_mem);
+
+    t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
+
+    char* op = deserializar_string(paquete_instruccion->buffer)
+
+        
         while (1) {
             // FETCH
-            ssize_t bytes = recv(sock_disp, buffer, sizeof(buffer) - 1, 0);
-            if (bytes <= 0) {
+            //ssize_t bytes = recv(sock_disp, buffer, sizeof(buffer) - 1, 0);
+            
+
+            /*if (bytes <= 0) {
                 log_error(logger, "recv DISPATCH falló o cierre (%zd)", bytes);
                 break;
             }
             buffer[bytes] = '\0';
             log_info(logger, "FETCH recibido: %s", buffer);
+            */
 
             // Solicitar instrucción a Memoria
-            send(sock_mem, buffer, strlen(buffer), 0);
+            /*send(sock_mem, buffer, strlen(buffer), 0);
             ssize_t inst_bytes = recv(sock_mem, buffer, sizeof(buffer) - 1, 0);
             if (inst_bytes <= 0) {
                 log_error(logger, "recv MEMORIA falló o cierre (%zd)", inst_bytes);
@@ -38,9 +54,10 @@ void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
             }
             buffer[inst_bytes] = '\0';
             log_info(logger, "INSTRUCCION: %s", buffer);
-
+            */
+            
             // Decode & Execute
-            char* op = strtok(buffer, " \n");
+            //char* op = strtok(buffer, " \n");
             if      (strcmp(op, "NOOP")  == 0) log_info(logger, "Ejecutando NOOP");
             else if (strcmp(op, "WRITE") == 0) {
                 char* addr = strtok(NULL, " ");
@@ -70,6 +87,16 @@ void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
             else {
                 log_warning(logger, "Opcode desconocido: %s", op);
             }
+
+        free(op);
+        (instruccion->pc)++;
+        (pcb->instruccion)++;
+        enviar_pedido_instruccion(instruccion, sock_mem);
+
+        t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
+
+        char* op = deserializar_string(paquete_instruccion->buffer)
+
         }
 }
 
@@ -90,7 +117,7 @@ int main(int argc, char** argv) {
     char* ip_memoria  = config_get_string_value(cfg, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(cfg, "PUERTO_MEMORIA");
     char* nivel_log        = config_get_string_value(cfg, "LOG_LEVEL");
-    config_destroy(cfg);
+    //config_destroy(cfg);
 
     // 2. Inicializar logger
     t_log* logger = inicializar_logger("cpu.log", "CPU", nivel_log);
