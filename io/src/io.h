@@ -16,8 +16,10 @@ typedef struct {
 } t_solicitud_io;
 
 void enviarNombre(int socket, char* nombre_io) {
-    uint32_t tamanio = strlen(nombre_io) + 1; // +1 para el '\0'
-    send(socket, &tamanio, sizeof(uint32_t), 0);     // Enviar tamaño
-    send(socket, nombre_io, tamanio, 0);             // Enviar nombre
+    t_paquete *paquete_nuevo = malloc(sizeof(t_paquete));
+    paquete_nuevo->codigo_operacion = SEND_NOMBRE;
+    paquete_nuevo->buffer = crear_buffer_string(nombre_io);
+    enviar_paquete(paquete_nuevo, socket);
+    free(instruccion);
 }
 #endif
