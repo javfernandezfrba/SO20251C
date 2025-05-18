@@ -16,7 +16,7 @@
 #include <commons/collections/list.h>
 #include "utils/sockets.h"
 #include <stdint.h> 
-
+#include "utils/serialization.h"
 
 // Funciones
 void iniciar_logger(void);
@@ -39,5 +39,9 @@ typedef struct {
     uint32_t pc;    // Program counter
 } t_request_get_instruction;
 
+typedef struct {
+    t_buffer* buffer;
+    int socket_cpu;
+} buffer_socket;
 
 #endif
