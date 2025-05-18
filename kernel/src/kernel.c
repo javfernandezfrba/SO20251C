@@ -49,7 +49,7 @@
         log_info(logger, "Presione Enter para iniciar el Planificador de Largo Plazo...");
         getchar();
     
-        //conectar_memoria();
+        conectar_memoria();
     
     
         // Iniciar hilos de planificadores
@@ -110,7 +110,7 @@ void iniciar_estructuras(){
     if (strcmp(algoritmo_cola_new, "FIFO") == 0) {
         cola_new = list_create();
     } else if (strcmp(algoritmo_cola_new, "PMCP") == 0) {
-        cola_new = list_sorted_create(comparar_tamanio_procesos);
+        cola_new  = list_sorted_create(comparar_tamanio_procesos);
     }
     cola_ready = list_create();
     
@@ -177,6 +177,8 @@ void* recepcion_io(void*){
         io->socket_io = esperar_cliente(server_io);
 
         int handshake_io = recibir_handshake(io->socket_io);
+        t_paquete* paquete_nombre = recibir_paquete(io->socket_io);
+        io->nombre = deserializar_string(paquete_nombre->buffer);
         log_info(logger, "handshake de io recibido");
 
         pthread_mutex_lock(&mutex_lista_io);
@@ -193,22 +195,25 @@ void* escucha_operacion(void* arg){
     Cpu* cpu = (Cpu*) arg;
 
     while(1){
-        Cod_operacion codigo_op = recibir_operacion(cpu->socket_dispatch);
+        t_paquete* paquete = recibir_paquete(cpu->socket_dispatch);
 
-        switch(codigo_op){
+        switch(paquete->codigo_operacion){
             case IO:
-                manejar_io(cpu->socket_dispatch);
+                manejar_io(paquete);
                 break;
             case INIT_PROC:
-                manejar_init_proc(cpu->socket_dispatch);
+                manejar_init_proc(paquete);
                 break;
             case DUMP_MEMORY:
-                manejar_dump_memory(cpu->socket_dispatch);
+                manejar_dump_memory(paquete);
                 break;
             case EXIT_OP:
-                manejar_exit(cpu->socket_dispatch);
+                manejar_exit(paquete);
                 break;
         }
+        free(paquete->buffer->stream);
+	    free(paquete->buffer);
+	    free(paquete);
     }
         
 }
@@ -267,16 +272,20 @@ void* planificador_largo_plazo(void* arg) {
     return NULL;
 }
 
-void manejar_init_proc(int socket) {
+void manejar_init_proc(t_paquete* paquete) {
 
+    t_pcb_init* pcb_init = deserializar_pcb_init(paquete->buffer);
     // Recibir parametros desde la CPU
-    char* archivo = recibir_string(socket); //VER SI ES SOCKET_CPU
-    int tamanio = recibir_entero(socket);
     
     Pcb* nuevo = malloc(sizeof(Pcb));
     nuevo->pid = generar_pid();
-    nuevo->tamanio = tamanio;
+    nuevo->tamanio = pcb_init->tamanio;
     nuevo->estado = NEW;
+    nuevo->inicializador_pcb= malloc(sizeof(t_pcb_init));
+    nuevo->inicializador_pcb = pcb_init;
+
+    free(pcb_init->path);
+    free(pcb_init);
     
     pthread_mutex_lock(&mutex_cola_new);
     list_add(cola_new, nuevo);
@@ -290,18 +299,24 @@ int generar_pid() {
     return contador_pid++;
 }
 
-void manejar_io(int socket_cpu){
+void manejar_io(t_paquete* paquete){
+    
+}
+
+void manejar_dump_memory(t_paquete* paquete){
     //TODO
 }
 
-void manejar_dump_memory(int socket_cpu){
+void manejar_exit(t_paquete* paquete){
     //TODO
 }
 
-void manejar_exit(int socket_cpu){
-    //TODO
-}
 
-void comparar_tamanio_procesos(Pcb* proc1, Pcb* proc2){
-    //TODO
+int solicitar_espacio_memoria(Pcb* proceso){
+
+    int coneccion_memoria = crear_conexion(ip_memoria, puerto_memoria);
+
+    enviar_pcb_init(coneccion_memoria, proceso->inicializador_pcb);
+ 
+    return recibir_handshake;
 }

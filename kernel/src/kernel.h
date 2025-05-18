@@ -6,6 +6,7 @@
 #include <commons/collections/list.h>
 #include <commons/collections/queue.h>
 #include "utils/sockets.h"
+#include "utils/serialization.h"
 #include <pthread.h>
 #include <string.h>
 #include <commons/collections/queue.h>
@@ -13,46 +14,6 @@
 #include <commons/temporal.h>
 #include <semaphore.h>
 
-    typedef struct {
-        int32_t socket_dispatch, socket_interrupt; // Sockets
-        pthread_t hilo_cpu;
-    } Cpu;
-
-    typedef struct {
-        int32_t socket_io; // Sockets
-        pthread_t hilo_io;
-    } Io;
-
-    typedef enum {
-        NEW,
-        READY,
-        EXEC,
-        BLOCKED,
-        SUSPENDED_READY,
-        SUSPENDED_BLOCKED,
-        EXIT
-    } T_estado; // Estados del proceso
-    typedef struct {
-        int32_t pid;              
-        int32_t pc;                
-        int tamanio;              
-        T_estado estado;          
-    
-        int estimado_rafaga;      
-        bool inicializado;        // aceptado por Memoria 
-    
-        // Métricas
-        uint32_t contador_new;     // Veces que estuvo en NEW
-        uint32_t tiempo_new;       // Tiempo total acumulado en NEW
-    
-    } Pcb;
-    
-    typedef enum {
-        IO,
-        INIT_PROC,
-        DUMP_MEMORY,
-        EXIT_OP
-    } Cod_operacion;
 
 
     extern t_log* logger;

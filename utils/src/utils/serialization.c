@@ -1,0 +1,295 @@
+#include "serialization.h"
+#include "sockets.h"
+
+t_paquete* recibir_paquete(int unSocket){
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->buffer = malloc(sizeof(t_buffer));
+
+    // Primero recibimos el codigo de operacion
+    recv(unSocket, &(paquete->codigo_operacion), sizeof(uint8_t), 0);
+
+    // Después ya podemos recibir el buffer. Primero su tamaño seguido del contenido
+    recv(unSocket, &(paquete->buffer->size), sizeof(uint32_t), 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(unSocket, paquete->buffer->stream, paquete->buffer->size, 0);
+    
+    
+    return paquete;
+}
+
+void enviar_paquete(t_paquete* paquete, int un_socket){
+
+    // Armamos el stream a enviar
+    void* a_enviar = malloc(buffer->size + sizeof(uint8_t) + sizeof(uint32_t));
+    int offset = 0;
+
+    memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(uint8_t));
+
+    offset += sizeof(uint8_t);
+    memcpy(a_enviar + offset, &(paquete->buffer->size), sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+    memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
+
+    send(unSocket, a_enviar, buffer->size + sizeof(uint8_t) + sizeof(uint32_t), 0);
+
+    // No nos olvidamos de liberar la memoria que ya no usaremos
+    free(a_enviar);
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete); */
+    }
+
+t_buffer* crear_buffer_con_string(char* texto) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+
+    uint32_t texto_length = strlen(texto) + 1; // +1 para incluir el '\0'
+
+    buffer->size = sizeof(uint32_t) + texto_length; // tamaño del entero + string
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    void* stream = buffer->stream;
+
+    // Primero copiamos la longitud del string
+    memcpy(stream + buffer->offset, &texto_length, sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    // Luego copiamos el string completo
+    memcpy(stream + buffer->offset, texto, texto_length);
+    buffer->offset += texto_length;
+
+    return buffer;
+}
+
+char* deserializar_string(t_buffer* buffer) {
+    void* stream = buffer->stream;
+    uint32_t texto_length;
+
+    // Leemos la longitud del string
+    memcpy(&texto_length, stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    // Reservamos espacio para el string (ya incluye el '\0')
+    char* texto = malloc(texto_length);
+
+    // Copiamos el string desde el buffer
+    memcpy(texto, stream, texto_length);
+
+    return texto;
+}
+
+t_buffer* serializar_instruccion(t_request_get_instruction* instruccion) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+
+    buffer->size = sizeof(uint32_t) * 2; // pid + pc
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    void* stream = buffer->stream;
+
+    memcpy(stream + buffer->offset, &(instruccion->pid), sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    memcpy(stream + buffer->offset, &(instruccion->pc), sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    return buffer;
+}
+
+t_request_get_instruction* deserializar_instruccion(t_buffer* buffer) {
+    t_request_get_instruction* instruccion = malloc(sizeof(t_request_get_instruction));
+    
+    void* stream = buffer->stream;
+
+    memcpy(&(instruccion->pid), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    memcpy(&(instruccion->pc), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    return instruccion;
+}
+
+t_buffer* serializar_pcb(Pcb* unPcb) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+
+    buffer->size = sizeof(int32_t) * 4        // pid, pc, tamanio, estimado_rafaga
+                 + sizeof(T_estado)           // estado
+                 + sizeof(bool)               // inicializado
+                 + sizeof(uint32_t) * 2;      // contador_new, tiempo_new
+
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    void* stream = buffer->stream;
+
+    memcpy(stream + buffer->offset, &(unPcb->pid), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    memcpy(stream + buffer->offset, &(unPcb->pc), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    memcpy(stream + buffer->offset, &(unPcb->tamanio), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    memcpy(stream + buffer->offset, &(unPcb->estado), sizeof(T_estado));
+    buffer->offset += sizeof(T_estado);
+
+    memcpy(stream + buffer->offset, &(unPcb->estimado_rafaga), sizeof(int));
+    buffer->offset += sizeof(int);
+
+    memcpy(stream + buffer->offset, &(unPcb->inicializado), sizeof(bool));
+    buffer->offset += sizeof(bool);
+
+    memcpy(stream + buffer->offset, &(unPcb->contador_new), sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    memcpy(stream + buffer->offset, &(unPcb->tiempo_new), sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    return buffer;
+}
+
+
+Pcb* deserializar_pcb(t_buffer* buffer) {
+    Pcb* pcb = malloc(sizeof(Pcb));
+    void* stream = buffer->stream;
+
+    memcpy(&(pcb->pid), stream, sizeof(int32_t));
+    stream += sizeof(int32_t);
+
+    memcpy(&(pcb->pc), stream, sizeof(int32_t));
+    stream += sizeof(int32_t);
+
+    memcpy(&(pcb->tamanio), stream, sizeof(int32_t));
+    stream += sizeof(int32_t);
+
+    memcpy(&(pcb->estado), stream, sizeof(T_estado));
+    stream += sizeof(T_estado);
+
+    memcpy(&(pcb->estimado_rafaga), stream, sizeof(int));
+    stream += sizeof(int);
+
+    memcpy(&(pcb->inicializado), stream, sizeof(bool));
+    stream += sizeof(bool);
+
+    memcpy(&(pcb->contador_new), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    memcpy(&(pcb->tiempo_new), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    return pcb;
+}
+
+void enviar_pcb_exec(int unSocket, Pcb* unPcb) {
+    // Serializamos el PCB
+    t_buffer* buffer = serializar_pcb(unPcb);
+
+    // Creamos el paquete
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = CODIGO_PCB_EXEC; // Asegurate de usar el valor correcto
+    paquete->buffer = buffer;
+
+    // Enviamos el paquete
+    enviar_paquete(paquete, unSocket);
+
+    // Liberamos recursos
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+void enviar_pedido_instruccion(t_request_get_instruction* instruccion, int unSocket) {
+    // Crear buffer
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(uint32_t) * 2; // pid y pc
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    // Serializar instrucción
+    void* stream = buffer->stream;
+    memcpy(stream + buffer->offset, &(instruccion->pid), sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    memcpy(stream + buffer->offset, &(instruccion->pc), sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    // Crear paquete
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = GET_INSTRUCTION; // Asegurate de tener este enum definido
+    paquete->buffer = buffer;
+
+    // Enviar paquete
+    enviar_paquete(paquete, unSocket);
+
+    // Liberar memoria
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+t_buffer* serializar_pcb_init(t_pcb_init* pcb_init) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+
+    uint32_t path_length = strlen(pcb_init->path) + 1;
+
+    buffer->size = sizeof(int)               // pid
+                 + sizeof(uint32_t)          // longitud del path
+                 + path_length               // contenido del path
+                 + sizeof(long);             // tamanio
+
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    void* stream = buffer->stream;
+
+    memcpy(stream + buffer->offset, &(pcb_init->pid), sizeof(int));
+    buffer->offset += sizeof(int);
+
+    memcpy(stream + buffer->offset, &path_length, sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    memcpy(stream + buffer->offset, pcb_init->path, path_length);
+    buffer->offset += path_length;
+
+    memcpy(stream + buffer->offset, &(pcb_init->tamanio), sizeof(long));
+    buffer->offset += sizeof(long);
+
+    return buffer;
+}
+
+t_pcb_init* deserializar_pcb_init(t_buffer* buffer) {
+    t_pcb_init* pcb_init = malloc(sizeof(t_pcb_init));
+    void* stream = buffer->stream;
+
+    memcpy(&(pcb_init->pid), stream, sizeof(int));
+    stream += sizeof(int);
+
+    uint32_t path_length;
+    memcpy(&path_length, stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    pcb_init->path = malloc(path_length);
+    memcpy(pcb_init->path, stream, path_length);
+    stream += path_length;
+
+    memcpy(&(pcb_init->tamanio), stream, sizeof(long));
+
+    return pcb_init;
+}
+
+void enviar_pcb_init(int socket, t_pcb_init* pcb_init) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = GET_FREE_SPACE; // Usá el valor correspondiente
+
+    paquete->buffer = serializar_pcb_init(pcb_init);
+
+    enviar_paquete(paquete, socket);
+
+    // Liberamos todo
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
