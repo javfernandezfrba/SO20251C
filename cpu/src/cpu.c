@@ -1,4 +1,26 @@
 #include "cpu.h"
+#include <fcntl.h> //No se recomienda poner el el .h (en este caso podria porque no esta modularizado)
+// ====== CHECK3: INICIO variables globales TLB/CACHE/MMU ======
+static t_list* tlb = NULL;
+static t_list* cache = NULL;
+static int cache_pointer = 0;
+static int TAM_PAGINA, ENTRADAS_TLB, ENTRADAS_CACHE;
+static char REEMPLAZO_TLB[8], REEMPLAZO_CACHE[8];
+static uint64_t tlb_tick = 0;
+uint_32_t hay_interrupcion=0;
+pcb* pcb_paquete_interupcion; 
+// ====== CHECK3: FIN variables globales TLB/CACHE/MMU ======
+
+//Implementacion de interrupciones
+pthread_t hilo_interrupt ;
+void* escucha_interrupcion(){   
+    while(1){
+        int buf;
+        int r = recv(sock_int, buf, 1, MSG_DONTWAIT);
+        if(r > 0) hay_interrupcion = 1;
+        usleep(5000);
+    }
+}
 
 // Implementación de cargar_config
 t_config* cargar_config(const char* path) {
@@ -11,64 +33,139 @@ t_log* inicializar_logger(const char* log_path, const char* program_name, const 
     return log_create(log_path, program_name, true, lvl);
 }
 
+// ====== CHECK3: INICIO MMU, TLB y Cache helpers ======
+void mmu_init(t_config* cfg, t_log* logger) {
+    TAM_PAGINA = config_get_int_value(cfg, "TAM_PAGINA");
+    ENTRADAS_TLB = config_get_int_value(cfg, "ENTRADAS_TLB");
+    ENTRADAS_CACHE = config_get_int_value(cfg, "ENTRADAS_CACHE");
+    strcpy(REEMPLAZO_TLB, config_get_string_value(cfg, "REEMPLAZO_TLB"));
+    strcpy(REEMPLAZO_CACHE, config_get_string_value(cfg, "REEMPLAZO_CACHE"));
 
+    tlb = list_create();
+    cache = list_create();
+    cache_pointer = 0;
+    tlb_tick = 0;
+
+    log_info(logger, "MMU INIT: PAG=%d, TLB=%d/%s, CACHE=%d/%s", TAM_PAGINA, ENTRADAS_TLB, REEMPLAZO_TLB, ENTRADAS_CACHE, REEMPLAZO_CACHE);
+}
+
+int mmu_translate(int pid, int logical_addr, t_log* logger) {
+    int page = logical_addr / TAM_PAGINA;
+    int offset = logical_addr % TAM_PAGINA;
+
+    // 1. Buscar en Cache (CLOCK)
+    for(int i=0; i<list_size(cache); i++) {
+        cache_entry_t* c = list_get(cache, i);
+        if(c->pid == pid && c->page == page) {
+            c->used = true;
+            log_info(logger, "PID: %d - Cache Hit - Pagina: %d", pid, page);
+            return (c->page * TAM_PAGINA) + offset;
+        }
+    }
+    log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, page);
+
+    // CLOCK replacement
+    if(list_size(cache) < ENTRADAS_CACHE) {
+        cache_entry_t* nuevo = malloc(sizeof(cache_entry_t));
+        nuevo->pid = pid; nuevo->page = page; nuevo->used=true; nuevo->dirty=false;
+        list_add(cache, nuevo);
+        log_info(logger, "Cache Add - Pagina: %d", page);
+    } else {
+        int tries = 0;
+        while(tries < ENTRADAS_CACHE) {
+            cache_entry_t* c = list_get(cache, cache_pointer);
+            if(!c->used) {
+                if(c->dirty) log_info(logger, "Memory Update - Pagina: %d", c->page);
+                c->pid = pid; c->page = page; c->used=true; c->dirty=false;
+                log_info(logger, "Cache Replace - Nueva Pagina: %d", page);
+                break;
+            } else c->used = false;
+            cache_pointer = (cache_pointer+1)%ENTRADAS_CACHE;
+            tries++;
+        }
+    }
+
+    // 2. Buscar en TLB (FIFO/LRU)
+    tlb_tick++;
+    for(int i=0; i<list_size(tlb); i++) {
+        tlb_entry_t* t = list_get(tlb, i);
+        if(t->pid == pid && t->page == page) {
+            t->last_use = tlb_tick;
+            log_info(logger, "PID: %d - TLB HIT - Pagina: %d", pid, page);
+            return (t->frame * TAM_PAGINA) + offset;
+        }
+    }
+    log_info(logger, "PID: %d - TLB MISS - Pagina: %d", pid, page);
+
+    int frame = page; // Simulación
+
+    if(list_size(tlb) < ENTRADAS_TLB) {
+        tlb_entry_t* nuevo = malloc(sizeof(tlb_entry_t));
+        nuevo->pid=pid; nuevo->page=page; nuevo->frame=frame; nuevo->last_use=tlb_tick;
+        list_add(tlb, nuevo);
+        log_info(logger, "TLB Add - Pagina: %d -> Frame: %d", page, frame);
+    } else {
+        int idx = 0;
+        if(strcmp(REEMPLAZO_TLB, "FIFO") == 0) idx=0;
+        else if(strcmp(REEMPLAZO_TLB, "LRU") == 0) {
+            uint64_t min = ((tlb_entry_t*)list_get(tlb,0))->last_use;
+            for(int i=1; i<ENTRADAS_TLB; i++) {
+                tlb_entry_t* t = list_get(tlb, i);
+                if(t->last_use < min) { min=t->last_use; idx=i; }
+            }
+        }
+        tlb_entry_t* victima = list_remove(tlb, idx);
+        log_info(logger, "TLB Remove - Pagina: %d", victima->page);
+        free(victima);
+        tlb_entry_t* nuevo = malloc(sizeof(tlb_entry_t));
+        nuevo->pid=pid; nuevo->page=page; nuevo->frame=frame; nuevo->last_use=tlb_tick;
+        list_add(tlb, nuevo);
+        log_info(logger, "TLB Add - Pagina: %d -> Frame: %d", page, frame);
+    }
+
+    return (frame * TAM_PAGINA) + offset;
+}
+
+// ====== CHECK3: FIN MMU, TLB y Cache helpers ======
 
 //Cpu_run: bucle fetch-decode-execute(check2)
 void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
-    //char buffer[256];
-    //FETCH    
-    t_paquete* paquete_pcb = recibir_paquete(sock_disp)
-    Pcb *pcb = deserializar_pcb(paquete_pcb->buffer);
+    // CHECK3: INICIO INIT MMU/TLB/CACHE
+    t_config* cfg = cargar_config("cpu.cfg");
+    mmu_init(cfg, logger);
+    // CHECK3: FIN INIT MMU/TLB/CACHE
+    while(1){
+        //FETCH    
+        t_paquete* paquete_pcb = recibir_paquete(sock_disp)
+        Pcb *pcb = deserializar_pcb(paquete_pcb->buffer);
 
-    t_request_get_instruction* instruccion = malloc(sizeof(t_request_get_instruction));
-
-    instruccion->pid = pcb->pid;
-    instruccion->pc = pcb->pc;
-
-    enviar_pedido_instruccion(instruccion, sock_mem);
-
-    t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
-
-    char* op = deserializar_string(paquete_instruccion->buffer)
-
+        t_request_get_instruction* instruccion = malloc(sizeof(t_request_get_instruction));    
+        instruccion->pid = pcb->pid;
+        instruccion->pc = pcb->pc;
         
         while (1) {
-            // FETCH
-            //ssize_t bytes = recv(sock_disp, buffer, sizeof(buffer) - 1, 0);
-            
+            enviar_pedido_instruccion(instruccion, sock_mem);
+            t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
+            char* op = deserializar_string(paquete_instruccion->buffer);
 
-            /*if (bytes <= 0) {
-                log_error(logger, "recv DISPATCH falló o cierre (%zd)", bytes);
-                break;
-            }
-            buffer[bytes] = '\0';
-            log_info(logger, "FETCH recibido: %s", buffer);
-            */
+            //FETCH
+            log_info(logger, "FETCH - PID=%d PC=%d", pcb->pid, instruccion->pc);
+            log_info(logger, "INSTRUCCION: %s", op);
 
-            // Solicitar instrucción a Memoria
-            /*send(sock_mem, buffer, strlen(buffer), 0);
-            ssize_t inst_bytes = recv(sock_mem, buffer, sizeof(buffer) - 1, 0);
-            if (inst_bytes <= 0) {
-                log_error(logger, "recv MEMORIA falló o cierre (%zd)", inst_bytes);
-                break;
-            }
-            buffer[inst_bytes] = '\0';
-            log_info(logger, "INSTRUCCION: %s", buffer);
-            */
-            
-            // Decode & Execute
-            //char* op = strtok(buffer, " \n");
+            // CHECK3: INICIO MMU, TLB, CACHE y logs
             if      (strcmp(op, "NOOP")  == 0) log_info(logger, "Ejecutando NOOP");
             else if (strcmp(op, "WRITE") == 0) {
                 char* addr = strtok(NULL, " ");
                 char* dat  = strtok(NULL, "\n");
-                log_info(logger, "WRITE addr=%s data=%s", addr, dat);
+                int dir_fis = mmu_translate(pcb->pid, atoi(addr), logger);
+                log_info(logger, "WRITE addr_log=%s addr_fis=%d data=%s",addr,dir_fis,dat);
                 // pendiente: send(sock_mem,...)
             }
             else if (strcmp(op, "READ")  == 0) {
                 char* addr = strtok(NULL, " ");
                 char* sz   = strtok(NULL, "\n");
-                log_info(logger, "READ addr=%s size=%s", addr, sz);
+                int dir_fis = mmu_translate(pcb->pid, atoi(addr), logger);
+                log_info(logger, "READ addr_log=%s addr_fis=%d size=%s", addr, dir_fis, sz);
                 // pendiente: send(sock_mem,...)
             }
             else if (strcmp(op, "GOTO")  == 0) {
@@ -87,18 +184,34 @@ void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
             else {
                 log_warning(logger, "Opcode desconocido: %s", op);
             }
+           
+        
+            // CHECK3: FIN MMU, TLB, CACHE y logs
 
-        free(op);
-        (instruccion->pc)++;
-        (pcb->instruccion)++;
-        enviar_pedido_instruccion(instruccion, sock_mem);
+            (instruccion->pc)++;
+            (pcb->instruccion)++;
+            enviar_pedido_instruccion(instruccion, sock_mem);
 
-        t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
+            // ===== LIBERACIÓN OBLIGATORIA =====
+            free(op);
+            destruir_paquete(paquete_instruccion);
 
-        char* op = deserializar_string(paquete_instruccion->buffer)
+        
+
+         // Chequear interrupciones al final de cada ciclo
+            if(hay_interrupcion) {
+            log_info(logger, "Llega interrupción al puerto Interrupt");
+            hay_interrupcion=0;
+            enviar_pcb_desalojo(sock_disp, pcb);
+            break;
+            //Falta la implementacion de la iterrupcion
+            }
 
         }
-}
+        free(instruccion);
+        free(pcb);
+    } 
+} 
 
 
 // Punto de entrada principal
@@ -134,6 +247,8 @@ int main(int argc, char** argv) {
     // 4. Conectarse a INTERRUPT y enviar handshake
     int sock_int = crear_conexion(ip_kernel, puerto_interrupt);
     log_info(logger, "Conectado a INTERRUPT");
+
+    pthread_create(&hilo_interrupt,NULL, (void*)escucha_interrupcion, NULL);
     
     // 5. Conectarse a memoria y enviar handshake
     int sock_mem=crear_conexion(ip_memoria, puerto_memoria);
@@ -144,10 +259,10 @@ int main(int argc, char** argv) {
     enviarHandshake(sock_int);
     enviarHandshake(sock_mem);
 
-    // 7. (Check 2): Arrancar ciclo fetch-decode-execute
+    // 7. (Check 3): Arrancar ciclo fetch-decode-execute con TLB, Cache y MMU
     cpu_run(sock_disp, sock_int, sock_mem, logger);
 
-    // Checkpoint 1 cumplido
+    // Checkpoint 3 cumplido
 
     // Limpieza final
     close(sock_disp);
