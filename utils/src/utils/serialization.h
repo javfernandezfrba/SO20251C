@@ -16,7 +16,8 @@ typedef enum {
         GET_INSTRUCTION,
         GET_FREE_SPACE,
         SEND_INSTRUCTION,
-        CODIGO_PCB_INIT
+        CODIGO_PCB_INIT,
+        CODIGO_DESALOJO
     } Cod_operacion;
 
 typedef struct {
@@ -61,6 +62,33 @@ typedef enum {
         EXIT
     } T_estado; // Estados del proceso
 
+typedef struct {
+    Pcb* pcb;
+    char* nombre_io;
+    int32_t tiempo_io;
+} T_pedido_io;
 
+t_buffer* crear_buffer_con_string(char* texto);
+char* deserializar_string(t_buffer* buffer);
 
+t_paquete* recibir_paquete(int socket);
+void enviar_paquete(t_paquete* paquete, int socket);
+
+t_buffer* serializar_instruccion(t_request_get_instruction* instruccion);
+t_request_get_instruction* deserializar_instruccion(t_buffer* buffer);
+
+t_buffer* serializar_pcb(Pcb* pcb);
+Pcb* deserializar_pcb(t_buffer* buffer);
+
+void enviar_pcb_exec(int socket, Pcb* pcb);
+void enviar_pcb_desalojo(int socket, Pcb* pcb);
+
+void enviar_pedido_instruccion(t_request_get_instruction* instruccion, int socket);
+
+t_buffer* serializar_pcb_init(t_pcb_init* pcb_init);
+t_pcb_init* deserializar_pcb_init(t_buffer* buffer);
+
+void enviar_pcb_init(int socket, t_pcb_init* pcb_init);
+
+void destruir_paquete(t_paquete* paquete);
 #endif

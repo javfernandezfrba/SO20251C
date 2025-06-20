@@ -200,6 +200,24 @@ void enviar_pcb_exec(int unSocket, Pcb* unPcb) {
     free(paquete);
 }
 
+void enviar_pcb_desalojo(int unSocket, Pcb* unPcb) {
+    // Serializamos el PCB
+    t_buffer* buffer = serializar_pcb(unPcb);
+
+    // Creamos el paquete
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = CODIGO_DESALOJO; // Asegurate de usar el valor correcto
+    paquete->buffer = buffer;
+
+    // Enviamos el paquete
+    enviar_paquete(paquete, unSocket);
+
+    // Liberamos recursos
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
 void enviar_pedido_instruccion(t_request_get_instruction* instruccion, int unSocket) {
     // Crear buffer
     t_buffer* buffer = malloc(sizeof(t_buffer));
@@ -293,3 +311,13 @@ void enviar_pcb_init(int socket, t_pcb_init* pcb_init) {
     free(paquete);
 }
 
+void destruir_paquete(t_paquete* paquete) {
+    if (!paquete) return;
+
+    if (paquete->buffer) {
+        if (paquete->buffer->stream)
+            free(paquete->buffer->stream);
+        free(paquete->buffer);
+    }
+    free(paquete);
+}

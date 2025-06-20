@@ -10,61 +10,123 @@
 #include <pthread.h>
 #include <string.h>
 #include <commons/collections/queue.h>
+#include <commons/temporal.h>
 #include <stdbool.h>
 #include <commons/temporal.h>
 #include <semaphore.h>
 
+// === ESTRUCTURAS ===
 
+typedef struct {
+    int cpu_id;
+    int socket_dispatch;
+    int socket_interrupt;
+} Cpu;
+typedef struct {
+        int32_t pid;              
+        int32_t pc;
+        int32_t cpu_id;                
+        int tamanio;              
+        T_estado* estado;          
+    
+        int estimado_rafaga;      
+        bool inicializado;        // aceptado por Memoria 
+    
+        // Métricas
+        uint32_t contador_new;     // Veces que estuvo en NEW
+        uint32_t contador_exec;
+        temporal_t* tiempo_new;       // Tiempo total acumulado en NEW
+        temporal_t* tiempo_ready;
+        temporal_t* tiempo_exec;
 
-    extern t_log* logger;
-	extern t_config* config;
-    extern char* ip_memoria;
-    extern char* puerto_memoria;
-    extern char* puerto_escucha_dispatch;
-    extern char* puerto_escucha_interrupt;
-    extern char* puerto_escucha_io;
-    extern pthread_t hilo_escucha_cpu;
-    extern pthread_t hilo_escucha_io;
-    extern pthread_t hilo_escucha_operacion;
-    extern t_list *cpu_list;
-    extern t_list *io_list;
-    extern sem_t hay_ios;
-    extern int server_cpu_dispatch;
-    extern int server_cpu_interrupt;
-    extern int server_io;
-    extern int contador_pid;
-    extern t_list* cola_new;
-    extern t_list* cola_ready;  
-    extern pthread_mutex_t mutex_cola_new;
-    extern sem_t hay_procesos_new;
-    extern char* algoritmo_cola_new;
-    extern int tiempo_suspension;
-    extern sem_t hay_procesos_ready;
-    extern pthread_mutex_t mutex_cola_ready;
-    extern sem_t hay_cpus_disponibles;
-    extern pthread_mutex_t mutex_lista_cpu;
-    extern pthread_mutex_t mutex_lista_io;
+        t_pcb_init* inicializador_pcb;
+    } Pcb;
 
+typedef enum {
+        NEW,
+        READY,
+        EXEC,
+        BLOCKED,
+        SUSPENDED_READY,
+        SUSPENDED_BLOCKED,
+        EXIT
+    } T_estado; // Estados del proceso
 
-    void iniciar_logger();
-    void iniciar_config();
-    void iniciar_servidores();
-    void iniciar_hilos_de_escucha();
-    void* recepcion_cpu(void*);
-    void* recepcion_io(void*);
-    void cerrar_estructuras();
-    void conectar_memoria();
-    void* escucha_operacion(void* arg);
-    void* planificador_corto_plazo(void*);
-    void manejar_io(int socket_cpu);
-    void manejar_dump_memory(int socket_cpu);
-    void manejar_exit(int socket_cpu);
-    int generar_pid();
-    bool comparar_tamanio_procesos(Pcb* proc1, Pcb* proc2);
-    bool solicitar_espacio_memoria(Pcb* proceso);
+typedef struct {
+    bool ocupada;
+    int socket_io;
+    t_list* cola_io;
+} Io;
 
-    void iniciar_estructuras();
-    void manejar_init_proc(int socket);
-    void* planificador_largo_plazo(void* arg);
+typedef enum {
+    FIFO,
+    SJF,
+    SRT,
+} e_plani_corto;
+
+// === VARIABLES GLOBALES ===
+
+extern t_log* logger;
+extern t_config* config;
+
+extern char* ip_memoria;
+extern char* puerto_memoria;
+extern char* puerto_escucha_dispatch;
+extern char* puerto_escucha_interrupt;
+extern char* puerto_escucha_io;
+extern e_plani_corto tipo_plani_corto;
+extern double alfa;
+
+extern int server_cpu_dispatch;
+extern int server_cpu_interrupt;
+extern int server_io;
+
+extern pthread_t hilo_escucha_cpu;
+extern pthread_t hilo_escucha_io;
+extern pthread_t hilo_ejecucion_io;
+extern pthread_t hilo_escucha_operacion;
+extern pthread_t hilo_preready;
+
+extern t_list* cpu_list;
+extern t_dictionary* diccionario_io;
+extern t_dictionary* diccionario_cpu_exec;
+
+extern t_list* cola_new;
+extern t_list* cola_ready;
+extern t_list* cola_preready;
+extern t_list* lista_exec;
+
+extern char* algoritmo_cola_new;
+extern int tiempo_suspension;
+extern int contador_pid;
+
+// === SINCRONIZACIÓN ===
+
+extern pthread_mutex_t mutex_cola_new;
+extern pthread_mutex_t mutex_cola_ready;
+extern pthread_mutex_t mutex_cola_preready;
+extern pthread_mutex_t mutex_lista_cpu;
+extern pthread_mutex_t mutex_lista_io;
+extern pthread_mutex_t mutex_lista_exec;
+extern pthread_mutex_t mutex_diccionario_io;
+extern pthread_mutex_t mutex_diccionario_cpu;
+
+extern sem_t hay_procesos_new;
+extern sem_t hay_procesos_ready;
+extern sem_t hay_procesos_preready;
+extern sem_t hay_cpus_disponibles;
+extern sem_t hay_ios;
+extern sem_t hay_pedidos_io;
+
+// === FUNCIONES ===
+
+void iniciar_logger();
+void iniciar_config();
+void iniciar_estructuras();
+void iniciar_servidores();
+void iniciar_hilos_de_escucha();
+void cerrar_estructuras();
+void conectar_memoria();
+bool comparar_tamanio_procesos(void* proc1, void* proc2);
 
 #endif
