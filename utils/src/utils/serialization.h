@@ -8,17 +8,20 @@ typedef struct{
     } t_pcb_init;
 
 typedef enum {
-        IO,
-        INIT_PROC,
-        DUMP_MEMORY,
-        EXIT_OP,
-        CODIGO_PCB_EXEC,
-        GET_INSTRUCTION,
-        GET_FREE_SPACE,
-        SEND_INSTRUCTION,
-        CODIGO_PCB_INIT,
-        CODIGO_DESALOJO
-    } Cod_operacion;
+    IO,
+    INIT_PROC,
+    DUMP_MEMORY,
+    EXIT_OP,
+    CODIGO_PCB_EXEC,
+    GET_INSTRUCTION,
+    GET_FREE_SPACE,
+    SEND_INSTRUCTION,
+    CODIGO_PCB_INIT,
+    CODIGO_DESALOJO,
+    FINALIZAR_PROCESO,
+    FINALIZACION_OK,
+    FINALIZACION_FAIL
+} Cod_operacion;
 
 typedef struct {
     uint32_t size; // Tamaño del payload

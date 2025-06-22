@@ -23,24 +23,36 @@ typedef struct {
     int socket_interrupt;
 } Cpu;
 typedef struct {
-        int32_t pid;              
-        int32_t pc;
-        int32_t cpu_id;                
-        int tamanio;              
-        T_estado* estado;          
-    
-        int estimado_rafaga;      
-        bool inicializado;        // aceptado por Memoria 
-    
-        // Métricas
-        uint32_t contador_new;     // Veces que estuvo en NEW
-        uint32_t contador_exec;
-        temporal_t* tiempo_new;       // Tiempo total acumulado en NEW
-        temporal_t* tiempo_ready;
-        temporal_t* tiempo_exec;
+    int32_t pid;              
+    int32_t pc;
+    int32_t cpu_id;                
+    int tamanio;              
+    T_estado* estado;          
 
-        t_pcb_init* inicializador_pcb;
-    } Pcb;
+    int estimado_rafaga;      
+    bool inicializado;        
+
+    // Métricas por estado (veces)
+    uint32_t contador_new;
+    uint32_t contador_ready;
+    uint32_t contador_exec;
+    uint32_t contador_blocked;
+    uint32_t contador_suspended_ready;
+
+    // Métricas por estado (tiempos acumulados)
+    temporal_t* tiempo_new;
+    temporal_t* tiempo_ready;
+    temporal_t* tiempo_exec;
+    temporal_t* tiempo_blocked;
+    temporal_t* tiempo_suspended_ready;
+
+    // Para calcular duración de cada estado
+    temporal_t* tiempo_inicio_estado;
+
+    // Info de INIT_PROC
+    t_pcb_init* inicializador_pcb;
+    
+} Pcb;
 
 typedef enum {
         NEW,
@@ -95,6 +107,7 @@ extern t_list* cola_new;
 extern t_list* cola_ready;
 extern t_list* cola_preready;
 extern t_list* lista_exec;
+extern t_list* cola_suspended_ready;
 
 extern char* algoritmo_cola_new;
 extern int tiempo_suspension;
@@ -110,6 +123,7 @@ extern pthread_mutex_t mutex_lista_io;
 extern pthread_mutex_t mutex_lista_exec;
 extern pthread_mutex_t mutex_diccionario_io;
 extern pthread_mutex_t mutex_diccionario_cpu;
+extern pthread_mutex_t mutex_cola_suspended_ready;
 
 extern sem_t hay_procesos_new;
 extern sem_t hay_procesos_ready;

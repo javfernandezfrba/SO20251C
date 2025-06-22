@@ -41,16 +41,28 @@ void manejar_init_proc(t_paquete* paquete) {
     pcb->estado = NEW;
     pcb->inicializador_pcb = init;
 
+  // Inicializar contadores
+    pcb->contador_new = 1;
+    pcb->contador_ready = 0;
+    pcb->contador_exec = 0;
+    pcb->contador_blocked = 0;
+    pcb->contador_suspended_ready = 0;
+
+    // Inicializar temporizadores
+    pcb->tiempo_new = temporal_create();
+    pcb->tiempo_ready = temporal_create();
+    pcb->tiempo_exec = temporal_create();
+    pcb->tiempo_blocked = temporal_create();
+    pcb->tiempo_suspended_ready = temporal_create();
+    pcb->tiempo_inicio_estado = temporal_create();
+
+    
     pthread_mutex_lock(&mutex_cola_new);
     list_add(cola_new, pcb);
     sem_post(&hay_procesos_new);
     pthread_mutex_unlock(&mutex_cola_new);
 
     log_info(logger, "Proceso creado con PID %d", pcb->pid);
-}
-
-void manejar_exit(t_paquete* paquete) {
-    // TODO: implementar
 }
 
 void manejar_dump_memory(t_paquete* paquete) {
@@ -60,3 +72,4 @@ void manejar_dump_memory(t_paquete* paquete) {
 int generar_pid() {
     return contador_pid++;
 }
+

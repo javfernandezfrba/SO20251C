@@ -45,7 +45,8 @@ void iniciar_config() {
     puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
     char* algoritmo_plani = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
     tipo_plani_corto = convertir_algoritmo_a_enum(algoritmo_plani);
-    alfa = config_get_double_value(config, "ALFA")
+    alfa = config_get_double_value(config, "ALFA");
+    char* algoritmo_cola_new = config_get_string_value(config, "ALGORITMO_COLA_NEW");
 
     log_info(logger, "configs inicializadas");
 }
@@ -74,6 +75,7 @@ void iniciar_estructuras() {
     diccionario_io = dictionary_create();
     diccionario_cpu_exec = dictionary_create;
     cola_ready = list_create();
+    cola_suspended_ready; = list_create();
 
     if(planificador_corto_plazo == SRT){
         cola_preready = list_create();
@@ -92,6 +94,7 @@ void iniciar_estructuras() {
     pthread_mutex_init(&mutex_lista_exec, NULL);
     pthread_mutex_init(&mutex_diccionario_cpu, NULL);
     pthread_mutex_init(&mutex_diccionario_io, NULL);
+    pthread_mutex_init(&mutex_cola_suspended_ready, NULL);
 
     sem_init(&hay_procesos_new, 0, 0);
     sem_init(&hay_procesos_preready, 0, 0);
@@ -108,6 +111,8 @@ void cerrar_estructuras() {
     pthread_mutex_destroy(&mutex_cola_ready);
     sem_destroy(&hay_procesos_new);
     sem_destroy(&hay_procesos_ready);
+    list_destroy(cola_suspended_ready);
+    pthread_mutex_destroy(&mutex_cola_suspended_ready);
 }
 
 void conectar_memoria() {
