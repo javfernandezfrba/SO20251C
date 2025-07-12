@@ -15,32 +15,67 @@ void* recepcion_io(void*) {
         io->cola_io = list_create();
         io->ocupada = false;
 
+        
+        pthread_mutex_init(&io->mutex_cola_io, NULL);
+
         pthread_create(&hilo_ejecucion_io, NULL, ejecucion_io, io);
 
         pthread_mutex_lock(&mutex_diccionario_io);
         dictionary_put(diccionario_io, nombre, io);
         pthread_mutex_unlock(&mutex_diccionario_io);
+
         sem_post(&hay_ios);
     }
 }
 
 void* ejecucion_io(void* arg) {
     Io* io = (Io*) arg;
+
     while (1) {
         sem_wait(&hay_pedidos_io);
-        pthread_mutex_lock(&mutex_cola_io);
-        T_pedido_io* pedido = list_remove(io->cola_io, 0);
-        pthread_mutex_unlock(&mutex_cola_io);
 
-        send(io->socket_io, &pedido->pcb->pid, sizeof(int32_t), 0);
+        pthread_mutex_lock(&io->mutex_cola_io);  // Usá el mutex del dispositivo
+        T_pedido_io* pedido = list_remove(io->cola_io, 0);
+        pthread_mutex_unlock(&io->mutex_cola_io);
+
+        Pcb* pcb = pedido->pcb;
+
+        // Enviar a módulo IO
+        send(io->socket_io, &pcb->pid, sizeof(int32_t), 0);
         send(io->socket_io, &pedido->tiempo_io, sizeof(int32_t), 0);
 
         int resultado;
-        recv(io->socket_io, &resultado, sizeof(int32_t), 0);
+        int recv_status = recv(io->socket_io, &resultado, sizeof(int32_t), 0);
 
-        // TODO: pasar proceso a READY
+        if (recv_status <= 0) {
+            log_error(logger, "IO desconectada mientras procesaba PID %d", pcb->pid);
+            enviar_exit(pcb);
+            free(pedido);
+            continue;
+        }
+
+        // Proceso terminó su IO
+        if (pcb->fue_suspendido) {
+            cambiar_estado(pcb, SUSPENDED_READY);
+
+            pthread_mutex_lock(&mutex_cola_suspended_ready);
+            list_add(cola_suspended_ready, pcb);
+            pthread_mutex_unlock(&mutex_cola_suspended_ready);
+
+            log_info(logger, "PID %d terminó IO y va a SUSPENDED_READY", pcb->pid);
+            sem_post(&hay_procesos_suspended_ready);  // Si usás semáforo
+        } else {
+            cambiar_estado(pcb, READY);
+            pasar_a_ready(pcb);  // Usa semáforo y mutex de READY
+            log_info(logger, "PID %d terminó IO y va a READY", pcb->pid);
+        }
+
+        free(pedido);  // Liberamos estructura del pedido
     }
+
+    return NULL;
 }
+
 
 void manejar_io(t_paquete* paquete) {
     T_pedido_io* pedido = deserializar_pedido_io(paquete);

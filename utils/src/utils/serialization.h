@@ -20,7 +20,8 @@ typedef enum {
     CODIGO_DESALOJO,
     FINALIZAR_PROCESO,
     FINALIZACION_OK,
-    FINALIZACION_FAIL
+    FINALIZACION_FAIL,
+    SUSPENDER_PROCESO    
 } Cod_operacion;
 
 typedef struct {
@@ -40,20 +41,21 @@ typedef struct {
 } t_request_get_instruction;
 
 typedef struct {
-        int32_t pid;              
-        int32_t pc;                
-        int tamanio;              
-        T_estado* estado;          
-    
-        int estimado_rafaga;      
-        bool inicializado;        // aceptado por Memoria 
-    
-        // Métricas
-        uint32_t contador_new;     // Veces que estuvo en NEW
-        uint32_t tiempo_new;       // Tiempo total acumulado en NEW
+    int32_t pid;              
+    int32_t pc;                
+    int tamanio;              
+    T_estado* estado;          
 
-        t_pcb_init* inicializador_pcb;
-    } Pcb;
+    int estimado_rafaga;      
+    bool inicializado;       
+    bool fue_suspendido;      
+
+    // Métricas
+    uint32_t contador_new;     // Veces en NEW
+    uint32_t tiempo_new;       // Tiempo en NEW
+
+    t_pcb_init* inicializador_pcb;
+} Pcb;
 
 typedef enum {
         NEW,
