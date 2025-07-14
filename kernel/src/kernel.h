@@ -65,9 +65,10 @@ typedef enum {
     } T_estado; // Estados del proceso
 
 typedef struct {
-    bool ocupada;
     int socket_io;
     t_list* cola_io;
+    bool ocupada;
+    extern pthread_mutex_t mutex_cola_io;  
 } Io;
 
 typedef enum {
