@@ -5,10 +5,11 @@ void* planificador_largo_plazo(void* arg) {
     log_info(logger, " PLP iniciado");
 
     while (true) {
+        sem_wait(&hay_espacio_memoria);
         sem_wait(&hay_procesos_new);  // Espera que haya al menos un proceso en NEW
 
         // Si hay procesos en SUSPENDED_READY, no seguimos con NEW
-        if (!list_is_empty(cola_suspended_ready)) {
+        if (!list_is_empty(cola_susp_ready)) {
             log_info(logger, "Hay procesos en SUSPENDED_READY, NEW en espera");
             sleep(1);
             sem_post(&hay_procesos_new);  // Devolvés el permiso para reintentar luego
@@ -17,17 +18,13 @@ void* planificador_largo_plazo(void* arg) {
 
         if (strcmp(algoritmo_cola_new, "FIFO") == 0) {
             pthread_mutex_lock(&mutex_cola_new);
-            if (list_is_empty(cola_new)) {
-                pthread_mutex_unlock(&mutex_cola_new);
-                continue;
-            }
-
             Pcb* proceso = list_remove(cola_new, 0);
             pthread_mutex_unlock(&mutex_cola_new);
 
             if (solicitar_espacio_memoria(proceso)) {
                 log_info(logger, "(%d) - Cargado en memoria - Estado: READY", proceso->pid);
                 pasar_a_ready(proceso);
+                sem_post(&hay_espacio_memoria);
             } else {
                 log_info(logger, "(%d) - Memoria llena, reintentando luego (FIFO)", proceso->pid);
                 pthread_mutex_lock(&mutex_cola_new);
@@ -51,6 +48,7 @@ void* planificador_largo_plazo(void* arg) {
 
                     log_info(logger, "(%d) - Cargado en memoria - Estado: READY", proceso->pid);
                     pasar_a_ready(proceso);
+                    sem_post(&hay_espacio_memoria);
                     break;  // Termino el ciclo (solo muevo uno por iteración)
 
                 } else {
@@ -73,6 +71,7 @@ void* planificador_largo_plazo(void* arg) {
 
 // Funcion pasar a READY
 void pasar_a_ready(Pcb* proceso) {
+    cambiar_estado(proceso, READY);
     pthread_mutex_lock(&mutex_cola_ready);
     list_add(cola_ready, proceso);
     pthread_mutex_unlock(&mutex_cola_ready);
@@ -104,7 +103,8 @@ void manejar_exit(Pcb* proceso) {
         destruir_pcb(proceso);
 
         // 5. Reintentar admisión
-        intentar_admitir_procesos();
+        //intentar_admitir_procesos();
+        sem_post(&hay_espacio_memoria);
 
     } else {
         log_error(logger, "Error al finalizar proceso PID %d. Código recibido: %d",
@@ -175,20 +175,21 @@ S
     free(pcb);
 }
 
+/*
 void intentar_admitir_procesos() {
     log_info(logger, "Reintentando admisión tras liberación de Memoria");
 
-    pthread_mutex_lock(&mutex_cola_suspended_ready);
+    pthread_mutex_lock(&mutex_cola_susp_ready);
 
-    if (!list_is_empty(cola_suspended_ready)) {
+    if (!list_is_empty(cola_susp_ready)) {
         log_info(logger, "Cola SUSPENDED_READY con procesos pendientes");
 
-        for (int i = 0; i < list_size(cola_suspended_ready); i++) {
-            Pcb* proceso = list_get(cola_suspended_ready, i);
+        for (int i = 0; i < list_size(cola_susp_ready); i++) {
+            Pcb* proceso = list_get(cola_susp_ready, i);
 
             if (solicitar_espacio_memoria(proceso)) {
-                proceso = list_remove(cola_suspended_ready, i);
-                pthread_mutex_unlock(&mutex_cola_suspended_ready);
+                proceso = list_remove(cola_susp_ready, i);
+                pthread_mutex_unlock(&mutex_cola_susp_ready);
 
                 log_info(logger, "(%d) - Admitido desde SUSPENDED_READY → READY", proceso->pid);
                 pasar_a_ready(proceso);
@@ -196,17 +197,17 @@ void intentar_admitir_procesos() {
             }
         }
 
-        pthread_mutex_unlock(&mutex_cola_suspended_ready);
+        pthread_mutex_unlock(&mutex_cola_susp_ready);
         log_info(logger, "Ningún proceso en SUSPENDED_READY pudo ser admitido");
         return;
 
     } else {
-        pthread_mutex_unlock(&mutex_cola_suspended_ready);
+        pthread_mutex_unlock(&mutex_cola_susp_ready);
         log_info(logger, "SUSPENDED_READY vacía. Notificando al PLP para revisar NEW");
         sem_post(&hay_procesos_new);  // Deja que el PLP revise NEW
     }
 }
-
+*/
 void cambiar_estado(Pcb* pcb, T_estado nuevo_estado) {
     // Calcular cuánto tiempo estuvo en el estado anterior
     uint32_t tiempo_en_estado = temporal_gettime(pcb->tiempo_inicio_estado);

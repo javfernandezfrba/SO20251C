@@ -75,7 +75,7 @@ void iniciar_estructuras() {
     diccionario_io = dictionary_create();
     diccionario_cpu_exec = dictionary_create;
     cola_ready = list_create();
-    cola_suspended_ready; = list_create();
+    cola_susp_ready; = list_create();
 
     if(planificador_corto_plazo == SRT){
         cola_preready = list_create();
@@ -94,9 +94,10 @@ void iniciar_estructuras() {
     pthread_mutex_init(&mutex_lista_exec, NULL);
     pthread_mutex_init(&mutex_diccionario_cpu, NULL);
     pthread_mutex_init(&mutex_diccionario_io, NULL);
-    pthread_mutex_init(&mutex_cola_suspended_ready, NULL);
+    pthread_mutex_init(&mutex_cola_susp_ready, NULL);
 
     sem_init(&hay_procesos_new, 0, 0);
+    sem_init(&hay_espacio_memoria, 0, 1);
     sem_init(&hay_procesos_preready, 0, 0);
     sem_init(&hay_procesos_ready, 0, 0);
     sem_init(&hay_ios, 0, 0);

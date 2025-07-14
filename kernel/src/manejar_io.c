@@ -38,7 +38,14 @@ void* ejecucion_io(void* arg) {
         int resultado;
         recv(io->socket_io, &resultado, sizeof(int32_t), 0);
 
-        // TODO: pasar proceso a READY
+        if(resultado == 1){
+            if(pedido->pcb->estado == BLOCKED){
+                pasar_a_ready(pedido->pcb);
+            } else {
+                pasar_a_susp_ready(pedido->pcb);
+            }
+        }
+
     }
 }
 

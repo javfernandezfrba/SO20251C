@@ -98,6 +98,7 @@ extern pthread_t hilo_escucha_io;
 extern pthread_t hilo_ejecucion_io;
 extern pthread_t hilo_escucha_operacion;
 extern pthread_t hilo_preready;
+extern pthread_t hilo_susp_ready;
 
 extern t_list* cpu_list;
 extern t_dictionary* diccionario_io;
@@ -107,7 +108,7 @@ extern t_list* cola_new;
 extern t_list* cola_ready;
 extern t_list* cola_preready;
 extern t_list* lista_exec;
-extern t_list* cola_suspended_ready;
+extern t_list* cola_susp_ready;
 
 extern char* algoritmo_cola_new;
 extern int tiempo_suspension;
@@ -123,14 +124,16 @@ extern pthread_mutex_t mutex_lista_io;
 extern pthread_mutex_t mutex_lista_exec;
 extern pthread_mutex_t mutex_diccionario_io;
 extern pthread_mutex_t mutex_diccionario_cpu;
-extern pthread_mutex_t mutex_cola_suspended_ready;
+extern pthread_mutex_t mutex_cola_susp_ready;
 
 extern sem_t hay_procesos_new;
 extern sem_t hay_procesos_ready;
+extern sem_t hay_procesos_susp_ready;
 extern sem_t hay_procesos_preready;
 extern sem_t hay_cpus_disponibles;
 extern sem_t hay_ios;
 extern sem_t hay_pedidos_io;
+extern sem_t hay_espacio_memoria;
 
 // === FUNCIONES ===
 
