@@ -1,5 +1,6 @@
 #include "cpu.h"
 #include <fcntl.h> //No se recomienda poner el el .h (en este caso podria porque no esta modularizado)
+
 // ====== CHECK3: INICIO variables globales TLB/CACHE/MMU ======
 static t_list* tlb = NULL;
 static t_list* cache = NULL;
@@ -7,19 +8,33 @@ static int cache_pointer = 0;
 static int TAM_PAGINA, ENTRADAS_TLB, ENTRADAS_CACHE;
 static char REEMPLAZO_TLB[8], REEMPLAZO_CACHE[8];
 static uint64_t tlb_tick = 0;
-uint_32_t hay_interrupcion=0;
-pcb* pcb_paquete_interupcion; 
+
+//Interrupcion(Flag atomico para interrupciones recibidas en background)
+static volatile bool interrupcion_leida = false;
+static pthread_t hilo_interrupt;
 // ====== CHECK3: FIN variables globales TLB/CACHE/MMU ======
 
-//Implementacion de interrupciones
-pthread_t hilo_interrupt ;
-void* escucha_interrupcion(){   
+// ====== CHECK3: INICIO prototipos auxiliares ======
+void mmu_init(t_config* cfg, t_log* logger);
+int  mmu_translate(int pid, int logical_addr, t_log* logger);
+bool hay_interrupcion(int sock_int);
+// ====== CHECK3: FIN prototipos auxiliares ======
+
+// ----------------------------------------------------------------
+// HILO: escucha interrupciones en background por sock_int
+// ----------------------------------------------------------------
+void* escucha_interrupcion(void* arg){    
+    int sock_int = *(int*)arg;
+    char buf;
     while(1){
-        int buf;
-        int r = recv(sock_int, buf, 1, MSG_DONTWAIT);
-        if(r > 0) hay_interrupcion = 1;
+         int r = recv(sock_int, &buf, 1, MSG_DONTWAIT);
+        if (r > 0) {
+            interrupcion_leida = true;
+            break;
+        }
         usleep(5000);
     }
+    return NULL;
 }
 
 // Implementación de cargar_config
@@ -49,6 +64,7 @@ void mmu_init(t_config* cfg, t_log* logger) {
     log_info(logger, "MMU INIT: PAG=%d, TLB=%d/%s, CACHE=%d/%s", TAM_PAGINA, ENTRADAS_TLB, REEMPLAZO_TLB, ENTRADAS_CACHE, REEMPLAZO_CACHE);
 }
 
+//Traduce addr logica -> fisica usando cache y TLB con logs
 int mmu_translate(int pid, int logical_addr, t_log* logger) {
     int page = logical_addr / TAM_PAGINA;
     int offset = logical_addr % TAM_PAGINA;
@@ -64,12 +80,12 @@ int mmu_translate(int pid, int logical_addr, t_log* logger) {
     }
     log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, page);
 
-    // CLOCK replacement
+    // Reemplazo CLOCK
     if(list_size(cache) < ENTRADAS_CACHE) {
         cache_entry_t* nuevo = malloc(sizeof(cache_entry_t));
         nuevo->pid = pid; nuevo->page = page; nuevo->used=true; nuevo->dirty=false;
         list_add(cache, nuevo);
-        log_info(logger, "Cache Add - Pagina: %d", page);
+        log_info(logger, "PID: %d - Cache Add - Pagina: %d", pid, page);
     } else {
         int tries = 0;
         while(tries < ENTRADAS_CACHE) {
@@ -126,16 +142,27 @@ int mmu_translate(int pid, int logical_addr, t_log* logger) {
     return (frame * TAM_PAGINA) + offset;
 }
 
-// ====== CHECK3: FIN MMU, TLB y Cache helpers ======
+// helper non-blocking
+bool hay_interrupcion(int sock_int) {
+    int flags = fcntl(sock_int, F_GETFL, 0);
+    fcntl(sock_int, F_SETFL, flags | O_NONBLOCK);
+    char b;
+    int r = recv(sock_int, &b, 1, 0);
+    fcntl(sock_int, F_SETFL, flags);
+    return (r > 0);
+}
 
-//Cpu_run: bucle fetch-decode-execute(check2)
+//==== cpu_run: FETCH-DECODE-EXECUTE con syscalls e interrupciones ====
 void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
-    // CHECK3: INICIO INIT MMU/TLB/CACHE
+    // INICIO INIT MMU/TLB/CACHE
     t_config* cfg = cargar_config("cpu.cfg");
     mmu_init(cfg, logger);
-    // CHECK3: FIN INIT MMU/TLB/CACHE
-    while(1){
-        //FETCH    
+    
+    // Arrancar hilo de interrupciones
+    pthread_create(&hilo_interrupt, NULL, escucha_interrupcion, &sock_int);
+
+    while(true){
+        //FETCH PCB desde kernel (DISPATCH) 
         t_paquete* paquete_pcb = recibir_paquete(sock_disp)
         Pcb *pcb = deserializar_pcb(paquete_pcb->buffer);
 
@@ -143,16 +170,17 @@ void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger){
         instruccion->pid = pcb->pid;
         instruccion->pc = pcb->pc;
         
-        while (1) {
+        while (true) {
+            //1)Pedir Instruccion
             enviar_pedido_instruccion(instruccion, sock_mem);
             t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
             char* op = deserializar_string(paquete_instruccion->buffer);
 
-            //FETCH
+            //log FETCH
             log_info(logger, "FETCH - PID=%d PC=%d", pcb->pid, instruccion->pc);
             log_info(logger, "INSTRUCCION: %s", op);
 
-            // CHECK3: INICIO MMU, TLB, CACHE y logs
+            // DECODE & EXECUTE
             if      (strcmp(op, "NOOP")  == 0) log_info(logger, "Ejecutando NOOP");
             else if (strcmp(op, "WRITE") == 0) {
                 char* addr = strtok(NULL, " ");
@@ -271,4 +299,3 @@ int main(int argc, char** argv) {
     log_destroy(logger);
     return EXIT_SUCCESS;
 }
-

@@ -17,56 +17,63 @@
 #include "utils/serialization.h"
 #include <pthread.h>
 
-// ====== CHECK3: INICIO TLB y CACHE ======
-#include <commons/collections/list.h>
-#include <stdbool.h>
+//INTERFACES CPU
+#include "init_cpu.h"
+#include "conecciones.h"
+#include "mmu.h"
+#include "ejecutar.h"
+typedef enum{
+    FIFO,
+    LRU
+} REEMPLAZO_TLB;
 
-// Estructura TLB
-typedef struct {
-    int pid;
-    int page;
-    int frame;
-    uint64_t last_use; // Para LRU
-} tlb_entry_t;
+typedef enum{
+    CLOCK,
+    CLOCKM
+} REEMPLAZO_CACHE;
 
-// Estructura Cache
-typedef struct {
-    int pid;
-    int page;
-    bool used;      // Para CLOCK
-    bool dirty;
-} cache_entry_t;
-// ====== CHECK3: FIN TLB y CACHE ======
+typedef struct{
+    int32_t pagina;
+    int32_t marco;
+    int64_t carga;
+    int64_t uso;
+} Entrada_tlb_t;
+
+typedef struct{
+    int32_t pagina;
+    char* contenido;
+    bool bit_uso;
+    bool bit_modificado;
+} Entrada_cache_t;
 
 
-// Formato JSON para el handshake entre CPU y Kernel
-#define HANDSHAKE_FMT "{\"type\":\"HANDSHAKE\",\"module\":\"CPU\",\"id\":%" PRId32 "}\n"
 
-// Carga el archivo de configuración desde la ruta indicada
-// path debe apuntar a "cpu.cfg"
-t_config* cargar_config(const char* path);
+//VARIABLES GLOBALES
+extern t_request_get_instruction* pedido_instruccion;
 
-// Inicializa el logger de Commons en el archivo log_path
-// program_name aparece en el log y nivel_log define DEBUG o INFO
-t_log* inicializar_logger(const char* log_path, const char* program_name, const char* nivel_log);
+extern char* identificador;
 
-// Conecta un socket TCP al host y puerto indicados, registrando en logger
-// Devuelve el descriptor de socket o finaliza en error\int conectar_kernel(const char* host, const char* port, t_log* logger);
+extern t_list* TLB;
+extern t_list* CACHE;
 
-// Crea el string JSON de handshake con el identificador cpu_id
-// El string debe liberarse con free() tras su uso
+extern bool interrupcion;
+extern info_memoria_t info_memoria;
 
-// ====== CHECK3: INICIO prototipos extras ======
-// MMU, TLB y Cache
-void mmu_init(t_config* cfg, t_log* logger);
-int mmu_translate(int pid, int logical_addr, t_log* logger);
-bool hay_interrupcion(int sock_int);
-// ====== CHECK3: FIN prototipos extras ======
+extern char* ip_kernel;
+extern int32_t puerto_dispatch;
+extern int32_t puerto_interrupt;
+extern int32_t ENTRADAS_TLB;
+extern REEMPLAZO_TLB modo_tlb;
+extern uint16_t ENTRADAS_CACHE;
+extern REEMPLAZO_CACHE modo_cache;
+extern long retardo_cache;
+extern char* ip_memoria ;
+extern int32_t puerto_memoria;
+extern t_log_level nivel_log;
+extern t_log* logger;
 
-// 4)Bucle fetch-decode-execute (check 2)
-void cpu_run(int sock_disp, int sock_int, int sock_mem, t_log* logger);
-
-//Interrupciones
-void* escucha_interrupcion(void*); 
+extern int32_t sock_disp;
+extern int32_t sock_int;
+extern int32_t sock_mem;
 
 #endif // MODULO_CPU_H

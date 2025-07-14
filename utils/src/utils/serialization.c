@@ -39,7 +39,7 @@ void enviar_paquete(t_paquete* paquete, int un_socket){
     free(paquete); */
     }
 
-t_buffer* crear_buffer_con_string(char* texto) {
+t_buffer* serializar_string(char* texto) {
     t_buffer* buffer = malloc(sizeof(t_buffer));
 
     uint32_t texto_length = strlen(texto) + 1; // +1 para incluir el '\0'
@@ -76,6 +76,19 @@ char* deserializar_string(t_buffer* buffer) {
     memcpy(texto, stream, texto_length);
 
     return texto;
+}
+
+void enviar_string_con_codigo(int socket, char* texto) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = ENVIAR_STRING;
+    paquete->buffer = serializar_string(texto);
+
+    enviar_paquete(paquete, socket);
+
+    // Liberar memoria
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
 }
 
 t_buffer* serializar_instruccion(t_request_get_instruction* instruccion) {
@@ -312,12 +325,151 @@ void enviar_pcb_init(int socket, t_pcb_init* pcb_init) {
 }
 
 void destruir_paquete(t_paquete* paquete) {
-    if (!paquete) return;
-
-    if (paquete->buffer) {
-        if (paquete->buffer->stream)
-            free(paquete->buffer->stream);
-        free(paquete->buffer);
-    }
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
     free(paquete);
+}
+
+t_buffer* serializar_pedido_suspension(int32_t pid) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+
+    buffer->size = sizeof(int32_t);
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &pid, sizeof(int32_t));
+
+    return buffer;
+}
+
+void enviar_pedido_suspension(int socket, int32_t pid) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = CODIGO_PEDIDO_SUSPENSION;  // Definilo en tu enum
+    paquete->buffer = serializar_pedido_suspension(pid);
+
+    enviar_paquete(paquete, socket);
+
+    // Liberar memoria
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+int32_t deserializar_pedido_suspension(t_buffer* buffer) {
+    int32_t pid;
+    memcpy(&pid, buffer->stream, sizeof(int32_t));
+    return pid;
+}
+
+t_buffer* serializar_info_memoria(info_memoria_t* info) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+
+    buffer->size = sizeof(int32_t) * 3;
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    void* stream = buffer->stream;
+
+    memcpy(stream + buffer->offset, &(info->tamanio_pag), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    memcpy(stream + buffer->offset, &(info->cant_entradas_pag), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    memcpy(stream + buffer->offset, &(info->cant_niveles), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    return buffer;
+}
+
+void enviar_info_memoria(int32_t socket, info_memoria_t* info) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = INFO_MEMORIA; // ⚠️ Asegurate de definir este valor en tu enum
+    paquete->buffer = serializar_info_memoria(info);
+
+    enviar_paquete(paquete, socket);
+
+    // Liberar memoria
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+info_memoria_t* deserializar_info_memoria(t_buffer* buffer) {
+    info_memoria_t* info = malloc(sizeof(info_memoria_t));
+    void* stream = buffer->stream;
+
+    memcpy(&(info->tamanio_pag), stream, sizeof(int32_t));
+    stream += sizeof(int32_t);
+
+    memcpy(&(info->cant_entradas_pag), stream, sizeof(int32_t));
+    stream += sizeof(int32_t);
+
+    memcpy(&(info->cant_niveles), stream, sizeof(int32_t));
+
+    return info;
+}
+
+
+t_buffer* serializar_pedido_io(T_pedido_io* pedido) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    uint32_t nombre_length = strlen(pedido->nombre_io) + 1;
+
+    buffer->size = sizeof(uint32_t)          // longitud del string
+                 + nombre_length             // contenido del string
+                 + sizeof(long);  
+                 + sizeof(int32_t);          
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    void* stream = buffer->stream;
+
+    // Serializamos longitud y contenido del nombre_io
+    memcpy(stream + buffer->offset, &nombre_length, sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+
+    memcpy(stream + buffer->offset, pedido->nombre_io, nombre_length);
+    buffer->offset += nombre_length;
+
+    // Serializamos tiempo_io
+    memcpy(stream + buffer->offset, &(pedido->tiempo_io), sizeof(long));
+    buffer->offset += sizeof(long);
+
+    memcpy(stream + buffer->offset, &(pedido->pc), sizeof(int32_t));
+    buffer->offset += sizeof(int32_t);
+
+    return buffer;
+}
+
+void enviar_pedido_io(int socket, T_pedido_io* pedido) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = IO;  // ⚠️ Asegurate de definir este código en tu enum
+    paquete->buffer = serializar_pedido_io(pedido);
+
+    enviar_paquete(paquete, socket);
+
+    // Liberar memoria
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+T_pedido_io* deserializar_pedido_io(t_buffer* buffer) {
+    T_pedido_io* pedido = malloc(sizeof(T_pedido_io));
+    void* stream = buffer->stream;
+
+    uint32_t nombre_length = 0;
+    memcpy(&nombre_length, stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    pedido->nombre_io = malloc(nombre_length);
+    memcpy(pedido->nombre_io, stream, nombre_length);
+    stream += nombre_length;
+
+    memcpy(&(pedido->tiempo_io), stream, sizeof(long));
+    stream+= sizeof(long);
+
+    memcpy(&(pedido->pc), stream, sizeof(int32_t));
+
+    return pedido;
 }

@@ -20,7 +20,10 @@ typedef enum {
     CODIGO_DESALOJO,
     FINALIZAR_PROCESO,
     FINALIZACION_OK,
-    FINALIZACION_FAIL
+    FINALIZACION_FAIL,
+    CODIGO_PEDIDO_SUSPENSION,
+    ENVIAR_STRING,
+    INFO_MEMORIA
 } Cod_operacion;
 
 typedef struct {
@@ -66,13 +69,24 @@ typedef enum {
     } T_estado; // Estados del proceso
 
 typedef struct {
-    Pcb* pcb;
     char* nombre_io;
-    int32_t tiempo_io;
+    long tiempo_io;
+    int32_t pc;
 } T_pedido_io;
 
-t_buffer* crear_buffer_con_string(char* texto);
+typedef struct{
+    int32_t tamanio_pag;
+    int32_t cant_entradas_pag;
+    int32_t cant_niveles;
+} info_memoria_t;
+
+t_buffer* serializar_info_memoria(info_memoria_t* info);
+info_memoria_t* deserializar_info_memoria(t_buffer* buffer);
+void enviar_info_memoria(int32_t socket, info_memoria_t* info);
+
+t_buffer* SERIALIZAR_string(char* texto);
 char* deserializar_string(t_buffer* buffer);
+void enviar_string_con_codigo(int socket, char* texto)
 
 t_paquete* recibir_paquete(int socket);
 void enviar_paquete(t_paquete* paquete, int socket);
@@ -90,6 +104,14 @@ void enviar_pedido_instruccion(t_request_get_instruction* instruccion, int socke
 
 t_buffer* serializar_pcb_init(t_pcb_init* pcb_init);
 t_pcb_init* deserializar_pcb_init(t_buffer* buffer);
+
+t_buffer* serializar_pedido_suspension(int32_t pid);
+void enviar_pedido_suspension(int socket, int32_t pid);
+int32_t deserializar_pedido_suspension(t_buffer* buffer);
+
+t_buffer* serializar_pedido_io(T_pedido_io* pedido);
+void enviar_pedido_io(int socket, T_pedido_io* pedido);
+T_pedido_io* deserializar_pedido_io(t_buffer* buffer);
 
 void enviar_pcb_init(int socket, t_pcb_init* pcb_init);
 
