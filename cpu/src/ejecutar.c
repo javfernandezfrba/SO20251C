@@ -121,6 +121,9 @@ void pedir_io(char* nombre_disp, long tiempo, int32_t program_counter){
     io->pc= program_counter;
 
     enviar_pedido_io(sock_disp, io);
+
+    free(io->nombre_io);
+    free(io);
 }
 
 void desalojar_estructuras(){

@@ -86,4 +86,7 @@ extern int32_t sock_disp;
 extern int32_t sock_int;
 extern int32_t sock_mem;
 
+void ciclo_instruccion();
+void* escucha_interrupcion(void*);
+
 #endif // MODULO_CPU_H
