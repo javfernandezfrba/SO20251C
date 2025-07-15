@@ -24,7 +24,15 @@ typedef enum {
     CODIGO_PEDIDO_SUSPENSION,
     ENVIAR_STRING,
     INFO_MEMORIA,
-    SUSPENDER_PROCESO    
+    SUSPENDER_PROCESO,
+    REQUEST_GET_FRAME,
+    RESPONSE_GET_FRAME,
+    REQUEST_READ,
+    REQUEST_WRITE,
+    RESPONSE_READ,
+    RESPONSE_WRITE,
+    REQUEST_PAGE,
+    RESPONSE_PAGE    
 } Cod_operacion;
 
 typedef struct {
@@ -43,6 +51,51 @@ typedef struct {
     uint32_t pc;    // Program counter
 } t_request_get_instruction;
 
+typedef struct {
+    uint32_t pid;
+    uint32_t* entrada_tabla;
+} t_request_get_frame;
+
+typedef struct {
+    uint32_t nro_marco;
+} t_response_get_frame;
+
+typedef struct {
+    uint32_t pid;
+    uint32_t dir_fisica;
+} t_request_read;
+
+typedef struct {
+    uint32_t pid;
+    uint32_t dir_fisica;
+    char* valor;
+} t_request_write;
+
+typedef struct {
+    char* valor;
+} t_response_read;
+
+typedef struct {
+    bool exito;
+} t_response_write;
+
+typedef struct {
+    uint32_t pid;
+    uint32_t dir_fisica;
+}t_request_page;
+
+typedef struct{
+    char* valor;
+}t_response_page;
+typedef struct {
+    uint32_t pid;
+    uint32_t dir_fisica;
+    char* valor;
+} t_request_actualizar;
+
+typedef struct {
+    bool exito;
+} t_response_actualizar;
 typedef struct {
     int32_t pid;              
     int32_t pc;                
@@ -114,6 +167,30 @@ int32_t deserializar_pedido_suspension(t_buffer* buffer);
 t_buffer* serializar_pedido_io(T_pedido_io* pedido);
 void enviar_pedido_io(int socket, T_pedido_io* pedido);
 T_pedido_io* deserializar_pedido_io(t_buffer* buffer);
+
+t_buffer* serializar_request_get_frame(t_request_get_frame* req);
+void enviar_request_get_frame(int socket, t_request_get_frame* req);
+t_request_get_frame* deserializar_request_get_frame(t_buffer* buffer);
+
+t_buffer* serializar_response_get_frame(t_response_get_frame* res);
+void enviar_response_get_frame(int socket, t_response_get_frame* res);
+t_response_get_frame* deserializar_response_get_frame(t_buffer* buffer);
+
+t_buffer* serializar_request_read(t_request_read* req);
+void enviar_request_read(int socket, t_request_read* req);
+t_request_read* deserializar_request_read(t_buffer* buffer);
+
+t_buffer* serializar_request_write(t_request_write* req);
+void enviar_request_write(int socket, t_request_write* req);
+t_request_write* deserializar_request_write(t_buffer* buffer);
+
+t_buffer* serializar_response_read(t_response_read* res);
+void enviar_response_read(int socket, t_response_read* res);
+t_response_read* deserializar_response_read(t_buffer* buffer);
+
+t_buffer* serializar_response_write(t_response_write* res);
+void enviar_response_write(int socket, t_response_write* res);
+t_response_write* deserializar_response_write(t_buffer* buffer);
 
 void enviar_pcb_init(int socket, t_pcb_init* pcb_init);
 

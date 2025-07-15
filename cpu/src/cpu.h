@@ -35,10 +35,19 @@ typedef enum{
 typedef struct{
     int32_t pagina;
     int32_t marco;
-    int64_t carga;
-    int64_t uso;
+    int64_t tiempo;
 } Entrada_tlb_t;
 
+typedef struct{
+	int32_t reemplazar_fifo;
+	int32_t tiempo_actual;
+	t_list *entradas;
+}t_tlb;
+
+typedef struct{
+    int32_t puntero;
+    t_list* entradas;
+}t_cache;
 typedef struct{
     int32_t pagina;
     char* contenido;
@@ -53,10 +62,11 @@ extern t_request_get_instruction* pedido_instruccion;
 
 extern char* identificador;
 
-extern t_list* TLB;
-extern t_list* CACHE;
+extern t_cache* CACHE;
+extern t_tlb* TLB;
 
 extern bool interrupcion;
+extern bool detener; 
 extern info_memoria_t info_memoria;
 
 extern char* ip_kernel;

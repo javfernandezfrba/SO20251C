@@ -21,8 +21,10 @@ void ciclo_instruccion(){
         pedido_instruccion = malloc(sizeof(t_request_get_instruction));    
         pedido_instruccion->pid = pcb->pid;
         pedido_instruccion->pc = pcb->pc;
+        interrupcion = 0;
+        detener = 0;
 
-        while(interrupcion){
+        while(interrupcion || detener){
 
             enviar_pedido_instruccion(pedido_instruccion, sock_mem);
             t_paquete* paquete_instruccion = recibir_paquete(sock_mem);
@@ -35,33 +37,94 @@ void ciclo_instruccion(){
                 log_info(logger, "## PID: %d - Ejecutando: NOOP -", pedido_instruccion->pid);
                 pedido_instruccion->pc ++;
                 liberar_instruccion(instruccion);
+                free(instruccion[0]);
+                free(instruccion);
             }
             else if (strcmp(instruccion[0], "WRITE") == 0) {
-                calculo_dir_t* dir_log = calcular_direccion(atoi(string_duplicate(instruccion[1])));
+                calculo_dir_t* dir_log = calcular_direccion(atoi(instruccion[1]));
                 char* data  = string_duplicate(instruccion[2]);
+                log_info(logger, "## PID: %d - Ejecutando: %s - %s - %s", pedido_instruccion->pid, instruccion[0], instruccion[1], instruccion[2]);
                 ejecutar_write(dir_log, data);
+                free(dir_log->entrada_tabla);
+                free(dir_log);
+                free(data);
+                free(instruccion[0]);
+                free(instruccion[1]);
+                free(instruccion[2]);
+                free(instruccion);
+                pedido_instruccion->pc ++;
             }
             else if (strcmp(instruccion[0], "READ")  == 0) {
                 calculo_dir_t* dir_log = calcular_direccion(atoi(string_duplicate(instruccion[1])));
-                int32_t tamanio = atoi(string_duplicate(instruccion[2]));
-    
-                // pendiente: send(sock_mem,...)
+                int32_t tamanio = atoi(instruccion[2]);
+                log_info(logger, "## PID: %d - Ejecutando: %s - %s - %s", pedido_instruccion->pid, instruccion[0], instruccion[1], instruccion[2]);
+                ejecutar_read(dir_log, tamanio);
+                free(dir_log->entrada_tabla);
+                free(dir_log);
+                free(instruccion[0]);
+                free(instruccion[1]);
+                free(instruccion[2]);
+                free(instruccion);
+                pedido_instruccion->pc ++;
             }
             else if (strcmp(instruccion[0], "GOTO")  == 0) {
-                pedido_instruccion->pc = atoi(string_duplicate(instruccion[1]));
-                //log
+                pedido_instruccion->pc = atoi(instruccion[1]);
+                log_info(logger, "## PID: %d - Ejecutando: %s - %s", pedido_instruccion->pid, instruccion[0], instruccion[1]);
+                free(instruccion[0]);
+                free(instruccion[1]);
             }
             else if (strcmp(instruccion[0], "IO")    == 0) {
                 char* dispositivo = string_duplicate(instruccion[1]);
-                long tiempo = atoi(string_duplicate(instruccion[2]));
+                long tiempo = atoi(instruccion[2]);
+                log_info(logger, "## PID: %d - Ejecutando: %s - %s - %s", pedido_instruccion->pid, instruccion[0], instruccion[1], instruccion[2]);
+                pedido_instruccion->pc++;
                 pedir_io(dispositivo, tiempo, pedido_instruccion->pc);
+                detener = 1;
                 //habria que finalizar ciclo, gu
             }
             else if (strcmp(instruccion[0], "EXIT")  == 0) {
-                log_info(logger, "SYSCALL EXIT → finalizando CPU");
-                break;
+                log_info(logger, "## PID: %d - Ejecutando: EXIT -", pedido_instruccion->pid);
+                detener = 1;
+            } else if (strcmp(instruccion[0], "INIT_PROC ")  == 0){
+                char* path = string_duplicate(instruccion[1]);
+                int32_t tamanio = atoi(instruccion[2]);
+                log_info(logger, "## PID: %d - Ejecutando: %s - %s - %s", pedido_instruccion->pid, instruccion[0], instruccion[1], instruccion[2]);
+                pedir_inicio_proceso(path, tamanio);
+                free(instruccion[0]);
+                free(instruccion[1]);
+                free(instruccion[2]);
+                free(instruccion);
+                free(path);
+                pedido_instruccion->pc ++;
+                detener = 1;
+
+            } else if (strcmp(instruccion[0], "DUMP_MEMORY")  == 0){
+                log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY -", pedido_instruccion->pid);
+                pedido_instruccion->pc ++;
+                enviar_pedido_dump(pedido_instruccion->pid, pedido_instruccion.pc);
+                detener = 1;
             }
+            
         }
+        if(interrupcion==1){
+            enviar_pc(pedido_instruccion->pc);
+            interrupcion = 0;
+        }
+
+        desalojar_estructuras();
+
+    }
+    
+}
+
+void* escucha_interrupcion(void*){
+    while (1)
+    {
+        t_paquete* paquete = recibir_paquete(sock_int);
+
+        interrupcion = deserializar_interrupcion(paquete->buffer);
+
+        destruir_paquete(paquete);
     }
     
 }

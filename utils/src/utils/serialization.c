@@ -473,3 +473,162 @@ T_pedido_io* deserializar_pedido_io(t_buffer* buffer) {
 
     return pedido;
 }
+
+t_buffer* serializar_request_get_frame(t_request_get_frame* req) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(uint32_t) + sizeof(uint32_t); // pid + entrada_tabla
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &(req->pid), sizeof(uint32_t));
+    memcpy(buffer->stream + sizeof(uint32_t), req->entrada_tabla, sizeof(uint32_t));
+
+    return buffer;
+}
+
+t_request_get_frame* deserializar_request_get_frame(t_buffer* buffer) {
+    t_request_get_frame* req = malloc(sizeof(t_request_get_frame));
+    void* stream = buffer->stream;
+
+    memcpy(&(req->pid), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    req->entrada_tabla = malloc(sizeof(uint32_t));
+    memcpy(req->entrada_tabla, stream, sizeof(uint32_t));
+
+    return req;
+}
+
+void enviar_request_get_frame(int socket, t_request_get_frame* req) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = REQUEST_GET_FRAME;
+    paquete->buffer = serializar_request_get_frame(req);
+    enviar_paquete(paquete, socket);
+
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+void enviar_response_get_frame(int socket, t_response_get_frame* res) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = RESPONSE_GET_FRAME;
+    paquete->buffer = serializar_response_get_frame(res);
+    enviar_paquete(paquete, socket);
+
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+t_buffer* serializar_response_get_frame(t_response_get_frame* res) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(uint32_t);
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &(res->nro_marco), sizeof(uint32_t));
+    return buffer;
+}
+
+t_response_get_frame* deserializar_response_get_frame(t_buffer* buffer) {
+    t_response_get_frame* res = malloc(sizeof(t_response_get_frame));
+    memcpy(&(res->nro_marco), buffer->stream, sizeof(uint32_t));
+    return res;
+}
+
+t_buffer* serializar_request_read(t_request_read* req) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(uint32_t) * 2; // pid + dir_fisica
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &(req->pid), sizeof(uint32_t));
+    memcpy(buffer->stream + sizeof(uint32_t), &(req->dir_fisica), sizeof(uint32_t));
+
+    return buffer;
+}
+
+t_request_read* deserializar_request_read(t_buffer* buffer) {
+    t_request_read* req = malloc(sizeof(t_request_read));
+    void* stream = buffer->stream;
+
+    memcpy(&(req->pid), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+    memcpy(&(req->dir_fisica), stream, sizeof(uint32_t));
+
+    return req;
+}
+
+void enviar_request_read(int socket, t_request_read* req) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = REQUEST_READ;
+    paquete->buffer = serializar_request_read(req);
+    enviar_paquete(paquete, socket);
+
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+t_buffer* serializar_request_page(t_request_read* req) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(uint32_t) * 2; // pid + dir_fisica
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &(req->pid), sizeof(uint32_t));
+    memcpy(buffer->stream + sizeof(uint32_t), &(req->dir_fisica), sizeof(uint32_t));
+
+    return buffer;
+}
+
+t_request_read* deserializar_request_page(t_buffer* buffer) {
+    t_request_read* req = malloc(sizeof(t_request_read));
+    void* stream = buffer->stream;
+
+    memcpy(&(req->pid), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+    memcpy(&(req->dir_fisica), stream, sizeof(uint32_t));
+
+    return req;
+}
+
+void enviar_request_page(int socket, t_request_read* req) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = REQUEST_PAGE;
+    paquete->buffer = serializar_request_read(req);
+    enviar_paquete(paquete, socket);
+
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}
+
+
+t_buffer* serializar_response_write(t_response_write* res) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(bool);
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &(res->exito), sizeof(bool));
+    return buffer;
+}
+
+t_response_write* deserializar_response_write(t_buffer* buffer) {
+    t_response_write* res = malloc(sizeof(t_response_write));
+    memcpy(&(res->exito), buffer->stream, sizeof(bool));
+    return res;
+}
+
+void enviar_response_write(int socket, t_response_write* res) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = RESPONSE_WRITE;
+    paquete->buffer = serializar_response_write(res);
+    enviar_paquete(paquete, socket);
+
+    free(paquete->buffer->stream);
+    free(paquete->buffer);
+    free(paquete);
+}

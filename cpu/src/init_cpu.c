@@ -57,20 +57,12 @@ t_log_level parse_log_level(const char* str) {
 
 void iniciar_estructuras(){
 
-    if(ENTRADAS_TLB>0){
-        TLB = list_create();
-        for(int32_t i=0; i< ENTRADAS_TLB; i++){
-            Entrada_tlb_t* entrada = malloc(sizeof(Entrada_tlb_t));
-            list_add(TLB, entrada);
-        }
-    }
+    t_tlb* TLB = malloc(sizeof(t_tlb)):
+    TLB.tiempo_actual = 0;
+    TLB->reemplazar_fifo = 0;
+    TLB.entradas = list_create();
 
-    if (ENTRADAS_CACHE>0){
-        CACHE = list_create();
-        for(int32_t i=0; i< ENTRADAS_CACHE; i++){
-            Entrada_cache_t* entrada = malloc(sizeof(Entrada_cache_t));
-            list_add(CACHE, entrada);
-        }
-    }
-    
+    t_cache* CACHE = malloc(sizeof(t_cache));
+    CACHE.entradas = list_create();
+    CACHE->puntero = 0;
 }
