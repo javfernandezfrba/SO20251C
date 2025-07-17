@@ -17,6 +17,7 @@ void manejar_bloqueo(Pcb* pcb) {
 void* timer_bloqueo(void* arg) {
     Pcb* pcb = (Pcb*) arg;
 
+    log_debug(logger, "Inicia temporizador de suspensión para PID %d", pcb->pid);
     usleep(TIEMPO_SUSPENSION * 1000);  // De ms a microsegundos (opcional)
 
     if (*pcb->estado == BLOCKED) {

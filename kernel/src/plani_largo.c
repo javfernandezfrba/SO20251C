@@ -62,7 +62,7 @@ void* planificador_largo_plazo(void* arg) {
                 sem_post(&hay_procesos_new);  // Reintenta más adelante
             }
         } else {
-            log_error(logger, "Algoritmo de ingreso a READY desconocido: %s", algoritmo_ingreso_a_ready);
+            log_error(logger, "Algoritmo de ingreso a READY desconocido: %s", algoritmo_cola_new);
         }
     }
 
@@ -71,10 +71,13 @@ void* planificador_largo_plazo(void* arg) {
 
 // Funcion pasar a READY
 void pasar_a_ready(Pcb* proceso) {
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(proceso, READY);
+    pthread_mutex_unlock(&pcb->mutex_estado);
     pthread_mutex_lock(&mutex_cola_ready);
     list_add(cola_ready, proceso);
     pthread_mutex_unlock(&mutex_cola_ready);
+    log_debug(logger, "Proceso PID %d encolado a READY", proceso->pid);
     sem_post(&hay_procesos_ready);
 }
 
@@ -96,14 +99,16 @@ void manejar_exit(Pcb* proceso) {
     if (respuesta->codigo_operacion == FINALIZACION_OK) {
         log_info(logger, "Memoria liberó correctamente al proceso PID %d", proceso->pid);
 
+        pthread_mutex_lock(&pcb->mutex_estado);
         cambiar_estado(proceso, EXIT); 
+        pthread_mutex_unlock(&pcb->mutex_estado);
 
         loguear_metricas_exit(proceso);
        
         destruir_pcb(proceso);
 
-        // 5. Reintentar admisión
-        //intentar_admitir_procesos();
+        intentar_admitir_procesos();
+
         sem_post(&hay_espacio_memoria);
 
     } else {
@@ -156,7 +161,6 @@ void loguear_metricas_exit(Pcb* pcb) {
 
 void destruir_pcb(Pcb* pcb) {
     if (pcb == NULL) return;
-S
     // Liberar el inicializador si existe
     if (pcb->inicializador_pcb) {
         free(pcb->inicializador_pcb->path);
@@ -171,11 +175,11 @@ S
     if (pcb->tiempo_suspended_ready) temporal_destroy(pcb->tiempo_suspended_ready);
     if (pcb->tiempo_inicio_estado) temporal_destroy(pcb->tiempo_inicio_estado);
 
+    pthread_mutex_destroy(&pcb->mutex_estado);
  
     free(pcb);
 }
 
-/*
 void intentar_admitir_procesos() {
     log_info(logger, "Reintentando admisión tras liberación de Memoria");
 
@@ -207,8 +211,11 @@ void intentar_admitir_procesos() {
         sem_post(&hay_procesos_new);  // Deja que el PLP revise NEW
     }
 }
-*/
+
 void cambiar_estado(Pcb* pcb, T_estado nuevo_estado) {
+
+    pthread_mutex_lock(&pcb->mutex_estado);
+
     // Calcular cuánto tiempo estuvo en el estado anterior
     uint32_t tiempo_en_estado = temporal_gettime(pcb->tiempo_inicio_estado);
 
@@ -259,4 +266,6 @@ void cambiar_estado(Pcb* pcb, T_estado nuevo_estado) {
         default:
             break;
     }
+
+    pthread_mutex_unlock(&pcb->mutex_estado);
 }

@@ -3,6 +3,9 @@
 #include "manejar_io.h"
 #include "plani_largo.h"
 #include "plani_corto.h"
+#include "pmp.h"
+#include "manejar_memoria.h"
+#include "manejar_syscall.h"
 
 int main(int argc, char* argv[]) {
     iniciar_logger();

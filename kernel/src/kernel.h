@@ -22,6 +22,7 @@ typedef struct {
     int socket_dispatch;
     int socket_interrupt;
 } Cpu;
+
 typedef struct {
     int32_t pid;              
     int32_t pc;
@@ -51,6 +52,9 @@ typedef struct {
 
     // Info de INIT_PROC
     t_pcb_init* inicializador_pcb;
+
+    // Protege los cambios de estado
+    pthread_mutex_t mutex_estado;
     
 } Pcb;
 
@@ -113,7 +117,9 @@ extern t_list* cola_susp_ready;
 
 extern char* algoritmo_cola_new;
 extern int tiempo_suspension;
-extern int contador_pid;
+extern int contador_pid = 0;
+extern int socket_memoria;
+
 
 // === SINCRONIZACIÓN ===
 

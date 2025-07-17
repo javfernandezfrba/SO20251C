@@ -23,6 +23,7 @@ void* recepcion_io(void*) {
         pthread_mutex_lock(&mutex_diccionario_io);
         dictionary_put(diccionario_io, nombre, io);
         pthread_mutex_unlock(&mutex_diccionario_io);
+        log_debug(logger, "Dispositivo IO '%s' conectado y escuchando", nombre);
 
         sem_post(&hay_ios);
     }
@@ -86,6 +87,7 @@ void manejar_io(t_paquete* paquete) {
         list_add(io->cola_io, pedido);
         sem_post(&hay_pedidos_io);
     } else {
+        log_error(logger, "Dispositivo IO '%s' no existe. Terminando proceso PID %d", pedido->nombre_io, pedido->pcb->pid);
         enviar_exit(pedido->pcb);
     }
 }
