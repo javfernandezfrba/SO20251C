@@ -1,8 +1,10 @@
 #include <plani_medio.h>
 
 void manejar_bloqueo(Pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(pcb, BLOCKED);
-
+    pthread_mutex_unlock(&pcb->mutex_estado);
+    
     pthread_t hilo_timer;
     Pcb* copia_para_hilo = pcb;
 
@@ -84,7 +86,9 @@ void* planificador_susp_ready(void* arg) {
 }
 
 void pasar_a_susp_ready(Pcb* proceso) {
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(proceso, SUSPENDED_READY)
+    pthread_mutex_unlock(&pcb->mutex_estado);
     pthread_mutex_lock(&mutex_cola_susp_ready);
     list_add(cola_susp_ready, proceso);
     pthread_mutex_unlock(&mutex_cola_susp_ready);
@@ -92,7 +96,9 @@ void pasar_a_susp_ready(Pcb* proceso) {
 }
 
 void suspender_proceso(Pcb* pcb){
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(pcb, SUSPENDED_BLOCKED);
+    pthread_mutex_unlock(&pcb->mutex_estado);
     int conexion = crear_conexion(ip_memoria, puerto_memoria);
     enviar_pedido_suspencion(conexion, pcb);
 }

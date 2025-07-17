@@ -11,7 +11,9 @@ void* planificador_corto_plazo(void*) {
             Pcb* pcb_exec = list_remove(cola_ready, 0);
             pthread_mutex_unlock(&mutex_cola_ready);
 
+            pthread_mutex_lock(&pcb->mutex_estado);
             cambiar_estado(pcb_exec, EXEC);
+            pthread_mutex_unlock(&pcb->mutex_estado);
 
 
             pthread_mutex_lock(&mutex_lista_cpu);
@@ -33,7 +35,9 @@ void* planificador_corto_plazo(void*) {
 
             pcb_exec->estimado_rafaga=estimacion(pcb_exec);
 
+            pthread_mutex_lock(&pcb->mutex_estado);
             cambiar_estado(pcb_exec, EXEC);
+            pthread_mutex_unlock(&pcb->mutex_estado);
 
             pthread_mutex_lock(&mutex_lista_cpu);
             Cpu* cpu = list_remove(cpu_list, 0);

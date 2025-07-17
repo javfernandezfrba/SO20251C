@@ -19,7 +19,9 @@ void enviar_dump_memory(int socket_memoria, int pid) {
 void manejar_dump_memory(Pcb* proceso) {
     log_info(logger, "Proceso PID %d solicitó DUMP_MEMORY", proceso->pid);
 
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(proceso, BLOCKED);
+    pthread_mutex_unlock(&pcb->mutex_estado);
 
     enviar_dump_memory(socket_memoria, proceso->pid);
     log_debug(logger, "Enviado pedido de dump de PID %d a Memoria", proceso->pid);
@@ -31,7 +33,9 @@ void manejar_dump_memory(Pcb* proceso) {
     if (respuesta->codigo_operacion == FINALIZACION_OK) {
         log_info(logger, "DUMP_MEMORY finalizado correctamente para PID %d", proceso->pid);
 
+        pthread_mutex_lock(&pcb->mutex_estado);
         cambiar_estado(proceso, READY);
+        pthread_mutex_unlock(&pcb->mutex_estado);
         pasar_a_ready(proceso); 
 
     } else {
