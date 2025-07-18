@@ -65,12 +65,12 @@ char* leer_cache(int32_t nro_pagina, int32_t offset ,int32_t tamanio){
     if(entrada!=NULL){
         log_info(logger, "PID: %d - Cache Hit - Pagina: %d", pedido_instruccion->pid, nro_pagina);
         entrada->bit_uso=1;
-        return valor_leido(entrada->pagina, offset, tamanio);
+        return valor_leido(entrada->contenido, offset, tamanio);
     } else {
         agregar_pagina_cache(nro_pagina);
         log_info(logger, "PID: %d - Cache Hit - Pagina: %d", pedido_instruccion->pid, nro_pagina);
         entrada->bit_uso=1;
-        return valor_leido(entrada->pagina, offset, tamanio);
+        return valor_leido(entrada->contenido, offset, tamanio);
     }
 }
 
@@ -129,7 +129,7 @@ void agregar_pagina_cache(int32_t nro_pagina){
     }
 }
 
-int reemplazar_entrada_cache (Entrada_cache_t* nuevo){
+void reemplazar_entrada_cache (Entrada_cache_t* nuevo){
     switch(modo_cache){
         case CLOCK:
             for(int32_t j = 0; j<2; j++){
@@ -141,7 +141,7 @@ int reemplazar_entrada_cache (Entrada_cache_t* nuevo){
                     free(posible_reemplazo->contenido);
                     free(posible_reemplazo);
                     CACHE->puntero++;
-                    return 0;
+                    return;
                 } else {
                     posible_reemplazo->bit_uso=0;
                     list_add_in_index(CACHE->entradas, CACHE->puntero, posible_reemplazo);
@@ -162,7 +162,7 @@ int reemplazar_entrada_cache (Entrada_cache_t* nuevo){
                     free(posible_reemplazo->contenido);
                     free(posible_reemplazo);
                     CACHE->puntero++;
-                    return 0;
+                    return;
                 }
                 CACHE->puntero++;
                 if(CACHE->puntero==ENTRADAS_CACHE){
@@ -178,7 +178,7 @@ int reemplazar_entrada_cache (Entrada_cache_t* nuevo){
                     free(posible_reemplazo->contenido);
                     free(posible_reemplazo);
                     CACHE->puntero++;
-                    return 0;
+                    return;
                 } else {
                     posible_reemplazo->bit_uso=0;
                     list_add_in_index(CACHE->entradas, CACHE->puntero, posible_reemplazo);
@@ -218,7 +218,7 @@ char* obtener_contenido_pagina(int32_t nro_pagina){
     enviar_request_page(sock_mem, pedido_pag);
 
     t_paquete* paquete = recibir_paquete(sock_mem);
-    t_response_page* contenido_pag = deserializar_response_page(paquete->buffer);
+    t_response_read* contenido_pag = deserializar_response_read(paquete->buffer);
 
     char* contenido = string_duplicate(contenido_pag->valor);
     destruir_paquete(paquete);
@@ -302,7 +302,7 @@ void reemplazar_entrada_tlb(Entrada_tlb_t* entrada){
 void *comparar_tiempo(void *entrada1_void,void * entrada2_void){
     Entrada_tlb_t * entrada1 = (Entrada_tlb_t *)entrada1_void;
     Entrada_tlb_t * entrada2 = (Entrada_tlb_t *)entrada2_void;
-    if( min(entrada1->tiempo,entrada2->tiempo) == entrada1->tiempo ){
+    if( fmin(entrada1->tiempo,entrada2->tiempo) == entrada1->tiempo ){
         return entrada1_void;
     }
     else{
@@ -318,7 +318,7 @@ int32_t consultar_tlb(int32_t nro_pagina){
     }
     Entrada_tlb_t* entrada = list_find(TLB->entradas, esta_la_pagina);
 
-    if(entrada=!NULL){
+    if(entrada!=NULL){
         log_info(logger, "PID: %d- TLB HIT - Pagina: %d",pedido_instruccion->pid,nro_pagina);
         entrada->tiempo=TLB->tiempo_actual;
         TLB->tiempo_actual++;

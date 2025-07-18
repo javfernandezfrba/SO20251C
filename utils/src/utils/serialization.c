@@ -196,7 +196,7 @@ t_buffer* serializar_pcb_init(t_pcb_init* pcb_init) {
     buffer->size = sizeof(int)               // pid
                  + sizeof(uint32_t)          // longitud del path
                  + path_length               // contenido del path
-                 + sizeof(long);             // tamanio
+                 + sizeof(long)             // tamanio
                  + sizeof(int);              // pc
 
     buffer->offset = 0;
@@ -352,7 +352,7 @@ t_buffer* serializar_pedido_io(T_pedido_io* pedido) {
 
     buffer->size = sizeof(uint32_t)          // longitud del string
                  + nombre_length             // contenido del string
-                 + sizeof(long);  
+                 + sizeof(long)  
                  + sizeof(int32_t);          
     buffer->offset = 0;
     buffer->stream = malloc(buffer->size);
@@ -487,18 +487,6 @@ t_response_get_frame* deserializar_response_get_frame(t_buffer* buffer) {
     return res;
 }
 
-t_buffer* serializar_request_read(t_request_read* req) {
-    t_buffer* buffer = malloc(sizeof(t_buffer));
-    buffer->size = sizeof(uint32_t) * 3; // pid + dir_fisica
-    buffer->offset = 0;
-    buffer->stream = malloc(buffer->size);
-
-    memcpy(buffer->stream, &(req->pid), sizeof(uint32_t));
-    memcpy(buffer->stream + sizeof(uint32_t), &(req->dir_fisica), sizeof(uint32_t));
-    memcpy(buffer->stream + sizeof(uint32_t), &(req->tamanio), sizeof(uint32_t));
-
-    return buffer;
-}
 
 t_request_read* deserializar_request_read(t_buffer* buffer) {
     t_request_read* req = malloc(sizeof(t_request_read));
@@ -524,7 +512,7 @@ void enviar_request_read(int socket, t_request_read* req) {
     free(paquete);
 }
 
-t_buffer* serializar_request_page(t_request_read* req) {
+t_buffer* serializar_request_read(t_request_read* req) {
     t_buffer* buffer = malloc(sizeof(t_buffer));
     buffer->size = sizeof(uint32_t) * 2; // pid + dir_fisica
     buffer->offset = 0;
@@ -534,28 +522,6 @@ t_buffer* serializar_request_page(t_request_read* req) {
     memcpy(buffer->stream + sizeof(uint32_t), &(req->dir_fisica), sizeof(uint32_t));
 
     return buffer;
-}
-
-t_request_read* deserializar_request_page(t_buffer* buffer) {
-    t_request_read* req = malloc(sizeof(t_request_read));
-    void* stream = buffer->stream;
-
-    memcpy(&(req->pid), stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
-    memcpy(&(req->dir_fisica), stream, sizeof(uint32_t));
-
-    return req;
-}
-
-void enviar_request_page(int socket, t_request_read* req) {
-    t_paquete* paquete = malloc(sizeof(t_paquete));
-    paquete->codigo_operacion = REQUEST_PAGE;
-    paquete->buffer = serializar_request_read(req);
-    enviar_paquete(paquete, socket);
-
-    free(paquete->buffer->stream);
-    free(paquete->buffer);
-    free(paquete);
 }
 
 
@@ -857,4 +823,36 @@ long deserializar_free_space(t_buffer* buffer) {
     long tamanio;
     memcpy(&tamanio, buffer->stream, sizeof(long));
     return tamanio;
+}
+
+t_buffer* serializar_request_page(t_request_page* req) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->size = sizeof(uint32_t) * 2;
+    buffer->offset = 0;
+    buffer->stream = malloc(buffer->size);
+
+    memcpy(buffer->stream, &(req->pid), sizeof(uint32_t));
+    memcpy(buffer->stream + sizeof(uint32_t), &(req->dir_fisica), sizeof(uint32_t));
+
+    return buffer;
+}
+
+void enviar_request_page(int socket, t_request_page* req) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = REQUEST_PAGE;
+    paquete->buffer = serializar_request_page(req);
+
+    enviar_paquete(paquete, socket);
+}
+
+t_request_page* deserializar_request_page(t_buffer* buffer) {
+    t_request_page* req = malloc(sizeof(t_request_page));
+    void* stream = buffer->stream;
+
+    memcpy(&(req->pid), stream, sizeof(uint32_t));
+    stream += sizeof(uint32_t);
+
+    memcpy(&(req->dir_fisica), stream, sizeof(uint32_t));
+
+    return req;
 }

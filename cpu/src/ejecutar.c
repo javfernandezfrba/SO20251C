@@ -1,7 +1,7 @@
 #include "ejecutar.h"
 #include "math.h"
 
-void ejecutar_write(calculo_dir_t* direccion_log, char* datos){
+void ejecutar_write(calculo_dir_t* direccion_log, char* datos, t_request_get_instruction* pedido_instruccion, info_memoria_t* info_memoria){
     int32_t cantidad_paginas = (int32_t)ceil((direccion_log->offset+strlen(datos))/info_memoria->tamanio_pag);
 
     for(int32_t i=0; i<cantidad_paginas; i++){
@@ -61,7 +61,7 @@ void ejecutar_write(calculo_dir_t* direccion_log, char* datos){
     
 }
 
-void ejecutar_read(calculo_dir_t* direccion_log, int32_t tamanio){
+void ejecutar_read(calculo_dir_t* direccion_log, int32_t tamanio, t_request_get_instruction* pedido_instruccion, info_memoria_t* info_memoria){
     int32_t cant_paginas = (int32_t)ceil(tamanio/info_memoria->tamanio_pag);
 
     for(int32_t i=0; i<cant_paginas; i++){

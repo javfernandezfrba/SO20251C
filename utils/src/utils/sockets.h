@@ -9,6 +9,7 @@
 #include<netdb.h>
 #include<unistd.h>
 #include<pthread.h>
+#include<string.h>
 
 //CREAR CONEXION
 int crear_conexion(char *ip, char* puerto);

@@ -54,7 +54,7 @@ typedef struct{
 
 typedef struct{
     int32_t pid;
-    int32_t pc
+    int32_t pc;
 } t_request_dump_memory;
 
 typedef struct {
@@ -223,7 +223,7 @@ void enviar_response_actualizar(int32_t sock, t_response_actualizar* res);
 
 t_buffer* serializar_pedido_desuspension(t_desuspension* desusp);
 t_desuspension* deserializar_pedido_desuspension(t_buffer* buffer);
-void void enviar_pedido_desuspension(int32_t socket, t_desuspension* req);
+void enviar_pedido_desuspension(int32_t socket, t_desuspension* req);
 
 t_buffer* serializar_request_exit(t_request_exit*);
 t_request_exit* deserializar_request_exit(t_buffer*);
@@ -233,5 +233,9 @@ void enviar_confirmacion(int32_t socket);
 
 void enviar_request_free_space(int32_t sock, long tamanio);
 void enviar_response_free_space(int32_t sock, bool valor);
+
+t_buffer* serializar_request_page(t_request_page* req);
+void enviar_request_page(int socket, t_request_page* req);
+t_request_page* deserializar_request_page(t_buffer* buffer);
 
 #endif
