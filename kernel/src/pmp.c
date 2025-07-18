@@ -3,7 +3,9 @@
 // manejar_bloque es la primera funcion que llamamos en la syscall de IO
 
 void manejar_bloqueo(Pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(pcb, BLOCKED);
+    pthread_mutex_unlock(&pcb->mutex_estado);
 
     pthread_t hilo_timer;
     Pcb* copia_para_hilo = pcb;
@@ -17,6 +19,7 @@ void manejar_bloqueo(Pcb* pcb) {
 void* timer_bloqueo(void* arg) {
     Pcb* pcb = (Pcb*) arg;
 
+    log_debug(logger, "Inicia temporizador de suspensión para PID %d", pcb->pid);
     usleep(TIEMPO_SUSPENSION * 1000);  // De ms a microsegundos (opcional)
 
     if (*pcb->estado == BLOCKED) {
@@ -33,7 +36,10 @@ void* timer_bloqueo(void* arg) {
 
 //Funcion dentro de la funcion del HILO
 void suspender_proceso(Pcb* pcb) {
+    pthread_mutex_lock(&pcb->mutex_estado);
     cambiar_estado(pcb, SUSPENDED_BLOCKED);
+    pthread_mutex_unlock(&pcb->mutex_estado);
+
     pcb->fue_suspendido = true;
 
     log_info(logger, "PID %d suspendido. Pidiendo el Swap a Memoria", pcb->pid);

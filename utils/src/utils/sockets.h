@@ -24,7 +24,6 @@ void enviarHandshake(int conexion);
 int recibir_handshake(int socket);
 
 
-
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función

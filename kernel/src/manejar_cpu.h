@@ -13,4 +13,6 @@ void manejar_dump_memory(t_paquete* paquete);
 
 int generar_pid();
 
+
+
 #endif

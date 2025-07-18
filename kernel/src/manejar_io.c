@@ -23,6 +23,7 @@ void* recepcion_io(void*) {
         pthread_mutex_lock(&mutex_diccionario_io);
         dictionary_put(diccionario_io, nombre, io);
         pthread_mutex_unlock(&mutex_diccionario_io);
+        log_debug(logger, "Dispositivo IO '%s' conectado y escuchando", nombre);
 
         sem_post(&hay_ios);
     }
@@ -56,7 +57,9 @@ void* ejecucion_io(void* arg) {
 
         // Proceso terminó su IO
         if (pcb->fue_suspendido) {
+            pthread_mutex_lock(&pcb->mutex_estado);
             cambiar_estado(pcb, SUSPENDED_READY);
+            pthread_mutex_unlock(&pcb->mutex_estado);
 
             pthread_mutex_lock(&mutex_cola_suspended_ready);
             list_add(cola_suspended_ready, pcb);
@@ -65,7 +68,9 @@ void* ejecucion_io(void* arg) {
             log_info(logger, "PID %d terminó IO y va a SUSPENDED_READY", pcb->pid);
             sem_post(&hay_procesos_suspended_ready);  // Si usás semáforo
         } else {
+            pthread_mutex_lock(&pcb->mutex_estado);
             cambiar_estado(pcb, READY);
+            pthread_mutex_unlock(&pcb->mutex_estado);
             pasar_a_ready(pcb);  // Usa semáforo y mutex de READY
             log_info(logger, "PID %d terminó IO y va a READY", pcb->pid);
         }
@@ -86,6 +91,7 @@ void manejar_io(t_paquete* paquete) {
         list_add(io->cola_io, pedido);
         sem_post(&hay_pedidos_io);
     } else {
+        log_error(logger, "Dispositivo IO '%s' no existe. Terminando proceso PID %d", pedido->nombre_io, pedido->pcb->pid);
         enviar_exit(pedido->pcb);
     }
 }
