@@ -1,7 +1,7 @@
 #include "cpu.h"
 
 int main(int argc, char** argv){
-    identificador = arg[1];
+    identificador = argv[1];
 
     iniciar_configs();
     iniciar_logger();
@@ -12,11 +12,12 @@ int main(int argc, char** argv){
 }
 
 void ciclo_instruccion(){
+    pthread_t* hilo_interrupt;
     pthread_create(&hilo_interrupt, NULL, escucha_interrupcion, NULL);
 
     while (1){
         t_paquete* paquete_pcb = recibir_paquete(sock_disp);
-        Pcb *pcb = deserializar_pcb(paquete_pcb->buffer);
+        t_pcb_init *pcb = deserializar_pcb(paquete_pcb->buffer);
 
         pedido_instruccion = malloc(sizeof(t_request_get_instruction));    
         pedido_instruccion->pid = pcb->pid;
@@ -36,7 +37,6 @@ void ciclo_instruccion(){
             if  (strcmp(instruccion[0], "NOOP")  == 0) {
                 log_info(logger, "## PID: %d - Ejecutando: NOOP -", pedido_instruccion->pid);
                 pedido_instruccion->pc ++;
-                liberar_instruccion(instruccion);
                 free(instruccion[0]);
                 free(instruccion);
             }
@@ -89,6 +89,7 @@ void ciclo_instruccion(){
             }
             else if (strcmp(instruccion[0], "EXIT")  == 0) {
                 log_info(logger, "## PID: %d - Ejecutando: EXIT -", pedido_instruccion->pid);
+                enviar_pedido_exit(sock_disp, paquete_instruccion->pid, pedido_instruccion->pc);
                 detener = 1;
                 free(instruccion[0]);
                 free(instruccion);
@@ -96,7 +97,7 @@ void ciclo_instruccion(){
                 char* path = string_duplicate(instruccion[1]);
                 int32_t tamanio = atoi(instruccion[2]);
                 log_info(logger, "## PID: %d - Ejecutando: %s - %s - %s", pedido_instruccion->pid, instruccion[0], instruccion[1], instruccion[2]);
-                pedir_inicio_proceso(path, tamanio);
+                pedir_inicio_proceso(sock_disp,path, tamanio);
                 free(instruccion[0]);
                 free(instruccion[1]);
                 free(instruccion[2]);
@@ -108,13 +109,12 @@ void ciclo_instruccion(){
             } else if (strcmp(instruccion[0], "DUMP_MEMORY")  == 0){
                 log_info(logger, "## PID: %d - Ejecutando: DUMP_MEMORY -", pedido_instruccion->pid);
                 pedido_instruccion->pc ++;
-                enviar_pedido_dump(pedido_instruccion->pid, pedido_instruccion.pc);
-                detener = 1;
+                enviar_pedido_dump(sock_disp,pedido_instruccion->pid, pedido_instruccion->pc);
             }
             
         }
         if(interrupcion==1){
-            enviar_pc(pedido_instruccion->pc);
+            enviar_pc(sock_disp,paquete_instruccion->pid, pedido_instruccion->pc);
             interrupcion = 0;
         }
 

@@ -1,7 +1,7 @@
 #include "init_cpu.h"
 
 void iniciar_configs(){
-    t_config* cfg = cargar_config("cpu.cfg");
+    t_config* cfg = config_create("cpu.cfg");
     ip_kernel        = config_get_string_value(cfg, "IP_KERNEL");
     puerto_dispatch  = config_get_int_value(cfg, "PUERTO_KERNEL_DISPATCH");
     puerto_interrupt = config_get_int_value(cfg, "PUERTO_KERNEL_INTERRUPT");
@@ -58,15 +58,15 @@ t_log_level parse_log_level(const char* str) {
 void iniciar_estructuras(){
 
     if(ENTRADAS_TLB>0){
-        t_tlb* TLB = malloc(sizeof(t_tlb)):
-        TLB.tiempo_actual = 0;
+        t_tlb* TLB = malloc(sizeof(t_tlb));
+        TLB->tiempo_actual = 0;
         TLB->reemplazar_fifo = 0;
-        TLB.entradas = list_create();
+        TLB->entradas = list_create();
     }
 
     if (ENTRADAS_CACHE>0){
         t_cache* CACHE = malloc(sizeof(t_cache));
-        CACHE.entradas = list_create();
+        CACHE->entradas = list_create();
         CACHE->puntero = 0;
     }
     

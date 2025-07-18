@@ -14,7 +14,7 @@ void coneccion_kernel(){
 void coneccion_memoria(){
     sock_mem = crear_conexion(ip_memoria, puerto_memoria);
     log_debug(logger, "Conectado a memoria");
-    t_paquete paquete = recibir_paquete(sock_mem);
+    t_paquete* paquete = recibir_paquete(sock_mem);
     info_memoria = deserializar_info_memoria(paquete->buffer);
     destruir_paquete(paquete);
 }

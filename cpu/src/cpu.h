@@ -9,7 +9,6 @@
 #include <commons/error.h>      // error_show
 #include <commons/string.h>     // string_from_format
 #include <sys/socket.h>
-#include <netdb.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,11 +16,6 @@
 #include "utils/serialization.h"
 #include <pthread.h>
 
-//INTERFACES CPU
-#include "init_cpu.h"
-#include "conecciones.h"
-#include "mmu.h"
-#include "ejecutar.h"
 typedef enum{
     FIFO,
     LRU
@@ -67,8 +61,9 @@ extern t_tlb* TLB;
 
 extern bool interrupcion;
 extern bool detener; 
-extern info_memoria_t info_memoria;
+extern info_memoria_t* info_memoria;
 
+extern t_log* logger;
 extern char* ip_kernel;
 extern int32_t puerto_dispatch;
 extern int32_t puerto_interrupt;
@@ -85,6 +80,13 @@ extern t_log* logger;
 extern int32_t sock_disp;
 extern int32_t sock_int;
 extern int32_t sock_mem;
+
+//INTERFACES CPU
+#include "init_cpu.h"
+#include "conecciones.h"
+#include "mmu.h"
+#include "ejecutar.h"
+
 
 void ciclo_instruccion();
 void* escucha_interrupcion(void*);
