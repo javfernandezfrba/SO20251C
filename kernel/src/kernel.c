@@ -15,9 +15,28 @@ int main(int argc, char* argv[]) {
     iniciar_hilos_de_escucha();
 
     log_info(logger, "Presione Enter para iniciar el Planificador de Largo Plazo...");
-    getchar();  
+    getchar();
 
-    conectar_memoria();  
+    conectar_memoria();
+
+    if (argc < 3) {
+        log_error(logger, "Faltan argumentos. Uso correcto: ./kernel [archivo_pseudocodigo] [tamanio_proceso]");
+        exit(EXIT_FAILURE);
+    }
+
+    t_pcb_init* init = malloc(sizeof(t_pcb_init));
+    init->path = strdup(argv[1]);
+    init->tamanio = atoi(argv[2]);
+
+    
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->codigo_operacion = INIT_PROC;
+    paquete->buffer = serializar_pcb_init(init);
+
+    manejar_init_proc(paquete);
+
+    destruir_paquete(paquete); 
+    free(init); 
 
     pthread_t hilo_plp, hilo_plc;
     pthread_create(&hilo_plp, NULL, planificador_largo_plazo, NULL);
